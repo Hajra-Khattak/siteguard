@@ -1,0 +1,34 @@
+/*
+ * SiteGuard – Chart.js Theme Helpers
+ * ====================================
+ * CSS variables consumed by charts.js to build theme-aware Chart.js configs.
+ * Also contains chart container sizing rules.
+ */
+
+.chart-container {
+  position: relative;
+  width: 100%;
+}
+
+.chart-container.h-240 { height: 240px; }
+.chart-container.h-300 { height: 300px; }
+.chart-container.h-360 { height: 360px; }
+
+/* Chart card */
+.chart-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  padding: var(--space-6);
+  box-shadow: var(--shadow-card);
+}
+
+.chart-card .chart-title {
+  font-family: var(--font-heading);
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--text-secondary);
+  margin-bottom: var(--space-5);
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+}

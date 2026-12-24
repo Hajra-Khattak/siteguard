@@ -1,0 +1,179 @@
+{# templates/dashboard/index.html #}
+{% extends "base.html" %}
+{% block title %}Dashboard · SiteGuard{% endblock %}
+{% block topbar_title %}Dashboard{% endblock %}
+
+{% block topbar_actions %}
+  <a href="{% url 'project-create' %}" class="btn btn-primary btn-sm">+ New Project</a>
+{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <h1 class="page-title">Project Dashboard</h1>
+  <p class="page-subtitle">Budget health and variance overview across all active projects</p>
+  <div class="hazard-divider"></div>
+</div>
+
+{# ── Stats row ───────────────────────────────────────────────────────────── #}
+<div class="grid-4 mb-8">
+  <div class="stat-card">
+    <div class="stat-label">Active Projects</div>
+    <div class="stat-value" data-count="{{ total_projects }}">{{ total_projects }}</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-label">Flags (Investigate)</div>
+    <div class="stat-value text-investigate" data-count="{{ top_flags|length }}">{{ top_flags|length }}</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-label">Total Budget</div>
+    <div class="stat-value mono" style="font-size: 1.25rem;">
+      ₨ {% for s in budget_summary %}{% if forloop.first %}{{ s.budget|floatformat:0 }}{% endif %}{% endfor %}
+    </div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-label">Total Spend</div>
+    <div class="stat-value mono" style="font-size: 1.25rem;">
+      ₨ {% for s in budget_summary %}{% if forloop.first %}{{ s.spend|floatformat:0 }}{% endif %}{% endfor %}
+    </div>
+  </div>
+</div>
+
+<div class="grid-2 mb-8">
+  {# ── Budget vs Spend ─────────────────────────────────────────────────── #}
+  <div class="card">
+    <div class="card-header">
+      <span class="card-title">Budget vs Spend</span>
+    </div>
+    <div class="card-body">
+      {% for s in budget_summary %}
+      <div style="margin-bottom: 20px;">
+        <div style="display: flex; justify-content: space-between; margin-bottom: 6px; font-size: 0.875rem;">
+          <span class="fw-600">{{ s.project.name }}</span>
+          <span class="font-mono text-secondary">{{ s.pct_used }}%</span>
+        </div>
+        <div class="progress-bar">
+          <div class="progress-fill {% if s.pct_used > 100 %}over-budget{% elif s.pct_used > 85 %}near-budget{% endif %}"
+               style="width: {% if s.pct_used > 100 %}100{% else %}{{ s.pct_used }}{% endif %}%"></div>
+        </div>
+        <div style="display: flex; justify-content: space-between; margin-top: 4px; font-size: 0.75rem; color: var(--text-muted);">
+          <span>₨ {{ s.spend|floatformat:0 }} spent</span>
+          <span>₨ {{ s.budget|floatformat:0 }} budget</span>
+        </div>
+      </div>
+      {% empty %}
+      <div class="empty-state" style="padding: 32px;">
+        <p>No active projects yet.</p>
+        <a href="{% url 'project-create' %}" class="btn btn-primary btn-sm mt-4">Create your first project</a>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+
+  {# ── Top Variance Flags ──────────────────────────────────────────────── #}
+  <div class="card">
+    <div class="card-header">
+      <span class="card-title">Top Material Flags</span>
+      <span class="text-muted" style="font-size: 0.8125rem;">Requiring attention</span>
+    </div>
+    {% if top_flags %}
+    <div class="table-wrapper" style="border: none; border-radius: 0;">
+      <table class="table">
+        <thead>
+          <tr>
+            <th>Material</th>
+            <th>Project</th>
+            <th class="num">Variance</th>
+            <th>Flag</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for row in top_flags %}
+          <tr>
+            <td>
+              <span class="fw-600">{{ row.material_name }}</span>
+              <span class="text-muted" style="font-size: 0.8125rem; display: block;">{{ row.unit }}</span>
+            </td>
+            <td>
+              <a href="{% url 'variance-report' row.project_pk %}">{{ row.project_name }}</a>
+            </td>
+            <td class="num font-mono">
+              {% if row.variance %}{{ row.variance|floatformat:1 }}{% else %}—{% endif %}
+            </td>
+            <td>
+              {% if row.flag == 'Investigate' %}
+                <span class="chip chip-investigate">🔴 Investigate</span>
+              {% elif row.flag == 'Watch' %}
+                <span class="chip chip-watch">🟡 Watch</span>
+              {% else %}
+                <span class="chip chip-ok">🟢 OK</span>
+              {% endif %}
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <div class="card-body">
+      <div class="empty-state" style="padding: 24px;">
+        <p>No variance flags yet. Run a stock count to see results.</p>
+      </div>
+    </div>
+    {% endif %}
+  </div>
+</div>
+
+{# ── Project cards ───────────────────────────────────────────────────────── #}
+<div class="card">
+  <div class="card-header">
+    <span class="card-title">All Projects</span>
+    <a href="{% url 'project-create' %}" class="btn btn-secondary btn-sm">+ Add Project</a>
+  </div>
+  {% if projects %}
+  <div class="table-wrapper" style="border: none; border-radius: 0;">
+    <table class="table">
+      <thead>
+        <tr>
+          <th>Project</th>
+          <th>Location</th>
+          <th>Start Date</th>
+          <th class="num">Budget</th>
+          <th>Status</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for project in projects %}
+        <tr>
+          <td><a href="{% url 'project-detail' project.pk %}" class="fw-600">{{ project.name }}</a></td>
+          <td class="text-secondary">{{ project.location }}</td>
+          <td class="font-mono text-muted">{{ project.start_date }}</td>
+          <td class="num font-mono">₨ {{ project.budget|floatformat:0 }}</td>
+          <td>
+            {% if project.is_active %}
+              <span class="chip chip-ok">Active</span>
+            {% else %}
+              <span class="chip chip-neutral">Inactive</span>
+            {% endif %}
+          </td>
+          <td>
+            <a href="{% url 'variance-report' project.pk %}" class="btn btn-secondary btn-sm">Variance</a>
+            <a href="{% url 'leakage-report' project.pk %}" class="btn btn-secondary btn-sm" style="margin-left: 4px;">Leakage</a>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="card-body">
+    <div class="empty-state">
+      <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>
+      <h3>No projects yet</h3>
+      <p>Create your first construction project to start tracking material budgets.</p>
+      <a href="{% url 'project-create' %}" class="btn btn-primary mt-4">Create Project</a>
+    </div>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

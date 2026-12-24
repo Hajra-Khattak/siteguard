@@ -1,0 +1,61 @@
+{# templates/projects/project_material_add.html #}
+{% extends "base.html" %}
+{% block title %}Add Material to {{ project.name }} · SiteGuard{% endblock %}
+{% block topbar_title %}Add Planned Material{% endblock %}
+
+{% block content %}
+<div class="breadcrumbs">
+  <a href="{% url 'project-list' %}">Projects</a>
+  <span class="sep">›</span>
+  <a href="{% url 'project-detail' project.pk %}">{{ project.name }}</a>
+  <span class="sep">›</span>
+  <span>Add Material Plan</span>
+</div>
+
+<div class="page-header">
+  <h1 class="page-title">Add Material to Plan</h1>
+  <p class="page-subtitle">Assign planned quantity and unit rate for {{ project.name }}</p>
+  <div class="hazard-divider"></div>
+</div>
+
+<div style="max-width: 580px;">
+  <div class="card">
+    <div class="card-body">
+      <form method="post" novalidate>
+        {% csrf_token %}
+        {% if form.non_field_errors %}
+        <div class="alert alert-investigate mb-4">{{ form.non_field_errors }}</div>
+        {% endif %}
+        
+        <div class="form-group">
+          <div style="display: flex; justify-content: space-between; align-items: baseline;">
+            <label class="form-label required" for="{{ form.material.id_for_label }}">Select Material</label>
+            <a href="{% url 'material-create' %}?next={{ request.path }}" style="font-size: 0.8125rem;">+ New material not in catalog?</a>
+          </div>
+          {{ form.material }}
+          {% if form.material.errors %}<div class="form-error">{{ form.material.errors.0 }}</div>{% endif %}
+        </div>
+
+        <div class="form-group">
+          <label class="form-label required" for="{{ form.planned_quantity.id_for_label }}">Planned Quantity</label>
+          {{ form.planned_quantity }}
+          <div class="form-hint">Total quantity expected for the entire project duration</div>
+          {% if form.planned_quantity.errors %}<div class="form-error">{{ form.planned_quantity.errors.0 }}</div>{% endif %}
+        </div>
+
+        <div class="form-group">
+          <label class="form-label required" for="{{ form.planned_unit_rate.id_for_label }}">Planned Unit Rate (₨)</label>
+          {{ form.planned_unit_rate }}
+          <div class="form-hint">Expected price per unit according to initial BOQ / estimate</div>
+          {% if form.planned_unit_rate.errors %}<div class="form-error">{{ form.planned_unit_rate.errors.0 }}</div>{% endif %}
+        </div>
+
+        <div style="display: flex; gap: 12px; margin-top: 20px;">
+          <button type="submit" class="btn btn-primary">Add to Project Plan</button>
+          <a href="{% url 'project-detail' project.pk %}" class="btn btn-secondary">Cancel</a>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,67 @@
+{# templates/procurement/verification.html #}
+{% extends "base.html" %}
+{% block title %}Delivery Verification · SiteGuard{% endblock %}
+{% block topbar_title %}Delivery Checks{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <h1 class="page-title">Delivery Verification</h1>
+  <p class="page-subtitle">Purchase orders with unresolved delivery shortfalls — sorted by severity</p>
+  <div class="hazard-divider"></div>
+</div>
+
+<div class="card">
+  <div class="card-header">
+    <span class="card-title">
+      {% if flags %}
+        <span class="chip chip-investigate">{{ flags|length }} shortfall{{ flags|length|pluralize }}</span>
+        &nbsp;Unfulfilled Orders
+      {% else %}
+        Shortfall Report
+      {% endif %}
+    </span>
+  </div>
+
+  {% if flags %}
+  <div class="table-wrapper" style="border:none; border-radius:0;">
+    <table class="table" style="min-width:0; width:100%;">
+      <thead>
+        <tr>
+          <th style="width:60px;">PO #</th>
+          <th>Material · Project · Supplier</th>
+          <th class="num" style="width:100px;">Ordered</th>
+          <th class="num" style="width:100px;">Delivered</th>
+          <th class="num" style="width:90px;">Shortfall</th>
+          <th class="num" style="width:80px;">%</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for f in flags %}
+        <tr class="{% if f.shortfall_pct > 10 %}row-investigate{% else %}row-watch{% endif %}">
+          <td class="font-mono text-muted" style="font-size:0.8125rem;">#{{ f.purchase.pk }}</td>
+          <td>
+            <span class="fw-600">{{ f.purchase.material.name }}</span>
+            <span class="text-muted" style="display:block; font-size:0.75rem;">
+              {{ f.purchase.project.name }} · {{ f.purchase.supplier.name }}
+            </span>
+          </td>
+          <td class="num font-mono">{{ f.purchase.quantity|floatformat:1 }}</td>
+          <td class="num font-mono text-ok">{{ f.purchase.total_delivered|floatformat:1 }}</td>
+          <td class="num font-mono text-investigate fw-600">{{ f.shortfall|floatformat:1 }}</td>
+          <td class="num font-mono text-investigate fw-700">{{ f.shortfall_pct }}%</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="card-body">
+    <div class="empty-state">
+      <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+      <h3>No shortfalls found</h3>
+      <p>All deliveries match their purchase orders.</p>
+    </div>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

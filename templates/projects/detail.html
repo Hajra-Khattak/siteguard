@@ -1,0 +1,75 @@
+{# templates/projects/detail.html #}
+{% extends "base.html" %}
+{% block title %}{{ project.name }} · SiteGuard{% endblock %}
+{% block topbar_title %}{{ project.name }}{% endblock %}
+
+{% block topbar_actions %}
+  <a href="{% url 'variance-report' project.pk %}" class="btn btn-primary btn-sm">Variance Report</a>
+  <a href="{% url 'leakage-report' project.pk %}" class="btn btn-secondary btn-sm">Leakage</a>
+{% endblock %}
+
+{% block content %}
+<div class="breadcrumbs">
+  <a href="{% url 'project-list' %}">Projects</a>
+  <span class="sep">›</span>
+  <span>{{ project.name }}</span>
+</div>
+
+<div class="page-header">
+  <h1 class="page-title">{{ project.name }}</h1>
+  <p class="page-subtitle">{{ project.location }} · Started {{ project.start_date }}</p>
+  <div class="hazard-divider"></div>
+</div>
+
+<div class="grid-3 mb-8">
+  <div class="stat-card">
+    <div class="stat-label">Total Budget</div>
+    <div class="stat-value mono" style="font-size: 1.5rem;">₨ {{ project.budget|floatformat:0 }}</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-label">Total Spend (PO)</div>
+    <div class="stat-value mono" style="font-size: 1.5rem;">₨ {{ actual_spend|floatformat:0 }}</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-label">Materials Planned</div>
+    <div class="stat-value" data-count="{{ materials|length }}">{{ materials|length }}</div>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-header">
+    <span class="card-title">Planned Materials</span>
+    <div style="display: flex; gap: 8px;">
+      <a href="{% url 'project-material-add' project.pk %}" class="btn btn-primary btn-sm">+ Add Material to Plan</a>
+      <a href="{% url 'project-update' project.pk %}" class="btn btn-secondary btn-sm">Edit Project</a>
+    </div>
+  </div>
+  {% if materials %}
+  <div class="table-wrapper" style="border: none; border-radius: 0;">
+    <table class="table">
+      <thead>
+        <tr><th>Material</th><th>Unit</th><th class="num">Planned Qty</th><th class="num">Unit Rate</th><th class="num">Planned Cost</th></tr>
+      </thead>
+      <tbody>
+        {% for pm in materials %}
+        <tr>
+          <td class="fw-600">{{ pm.material.name }}</td>
+          <td>{{ pm.material.unit }}</td>
+          <td class="num font-mono">{{ pm.planned_quantity|floatformat:1 }}</td>
+          <td class="num font-mono">₨ {{ pm.planned_unit_rate }}</td>
+          <td class="num font-mono">₨ {{ pm.planned_cost|floatformat:0 }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="card-body">
+    <div class="empty-state">
+      <p>No materials planned yet. Edit the project to add materials.</p>
+      <a href="{% url 'project-update' project.pk %}" class="btn btn-primary mt-4">Add Materials</a>
+    </div>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

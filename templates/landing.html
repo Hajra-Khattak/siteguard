@@ -1,0 +1,451 @@
+{# templates/landing.html — Public landing page #}
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SiteGuard – Stop Construction Budget Leakage</title>
+  <script>
+    (function(){
+      var t = localStorage.getItem('sg-theme') ||
+        (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+      document.documentElement.setAttribute('data-theme', t);
+    })();
+  </script>
+  {% load static %}
+  <link rel="stylesheet" href="{% static 'css/variables.css' %}">
+  <link rel="stylesheet" href="{% static 'css/base.css' %}">
+  <link rel="stylesheet" href="{% static 'css/components.css' %}">
+  <style>
+    /* ── Landing-only styles ───────────────────────────────────────────── */
+    body { background: var(--bg-base); }
+
+    .landing-nav {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: var(--space-5) var(--space-10);
+      border-bottom: 1px solid var(--border-subtle);
+      position: sticky;
+      top: 0;
+      background: var(--bg-base);
+      z-index: 50;
+    }
+    .landing-logo {
+      display: flex;
+      align-items: center;
+      gap: var(--space-3);
+      text-decoration: none;
+    }
+    .landing-logo .wordmark {
+      font-family: var(--font-heading);
+      font-size: 1.25rem;
+      font-weight: 700;
+      color: var(--text-primary);
+    }
+    .landing-logo .wordmark span { color: var(--color-primary); }
+
+    .hero {
+      max-width: 1100px;
+      margin: 0 auto;
+      padding: 80px var(--space-8) 60px;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 60px;
+      align-items: center;
+    }
+    @media (max-width: 768px) {
+      .hero { grid-template-columns: 1fr; padding: 48px var(--space-6) 40px; gap: 32px; }
+      .landing-nav { padding: var(--space-4) var(--space-5); }
+    }
+
+    .hero-eyebrow {
+      font-family: var(--font-heading);
+      font-size: 0.75rem;
+      font-weight: 600;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--color-watch);
+      margin-bottom: var(--space-4);
+    }
+    .hero-title {
+      font-family: var(--font-heading);
+      font-size: clamp(2rem, 4vw, 3rem);
+      font-weight: 700;
+      color: var(--text-primary);
+      letter-spacing: -0.03em;
+      line-height: 1.1;
+      margin-bottom: var(--space-5);
+    }
+    .hero-title .accent { color: var(--color-primary); }
+    .hero-body {
+      font-size: 1.0625rem;
+      color: var(--text-secondary);
+      line-height: 1.7;
+      margin-bottom: var(--space-8);
+    }
+    .hero-cta {
+      display: flex;
+      gap: var(--space-4);
+      flex-wrap: wrap;
+    }
+
+    /* Demo card */
+    .demo-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-lg);
+      overflow: hidden;
+      box-shadow: var(--shadow-dropdown);
+    }
+    .demo-card-header {
+      background: var(--color-primary);
+      color: white;
+      padding: var(--space-4) var(--space-6);
+      font-family: var(--font-heading);
+      font-size: 0.875rem;
+      font-weight: 600;
+    }
+    .demo-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: var(--space-4) var(--space-6);
+      border-bottom: 1px solid var(--border-subtle);
+      font-size: 0.875rem;
+    }
+    .demo-row:last-child { border-bottom: none; }
+    .demo-row .label { color: var(--text-secondary); }
+    .demo-row .value {
+      font-family: var(--font-mono);
+      font-weight: 500;
+    }
+    .demo-card-alert {
+      background: var(--color-investigate-bg);
+      border: 1px solid var(--color-investigate);
+      border-radius: var(--radius-sm);
+      margin: var(--space-4) var(--space-6) var(--space-5);
+      padding: var(--space-4) var(--space-5);
+      font-size: 0.875rem;
+    }
+    .demo-card-alert .alert-label {
+      font-family: var(--font-heading);
+      font-weight: 700;
+      color: var(--color-investigate);
+      font-size: 0.75rem;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      margin-bottom: var(--space-1);
+    }
+    .demo-card-alert .alert-body {
+      color: var(--chip-investigate-text);
+    }
+
+    /* Features section */
+    .section {
+      max-width: 1100px;
+      margin: 0 auto;
+      padding: 60px var(--space-8);
+    }
+    .section-label {
+      font-family: var(--font-heading);
+      font-size: 0.75rem;
+      font-weight: 600;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--color-primary);
+      margin-bottom: var(--space-3);
+    }
+    .section-title {
+      font-family: var(--font-heading);
+      font-size: clamp(1.5rem, 3vw, 2.25rem);
+      font-weight: 700;
+      color: var(--text-primary);
+      letter-spacing: -0.02em;
+      margin-bottom: var(--space-5);
+    }
+
+    .feature-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: var(--space-6);
+      margin-top: var(--space-10);
+    }
+    @media (max-width: 900px)  { .feature-grid { grid-template-columns: 1fr 1fr; } }
+    @media (max-width: 540px)  { .feature-grid { grid-template-columns: 1fr; } }
+
+    .feature-item {
+      padding: var(--space-6);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      background: var(--bg-card);
+    }
+    .feature-icon {
+      width: 44px;
+      height: 44px;
+      border-radius: var(--radius-md);
+      background: var(--color-primary-subtle);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: var(--space-4);
+      color: var(--color-primary);
+    }
+    .feature-title {
+      font-family: var(--font-heading);
+      font-size: 1rem;
+      font-weight: 600;
+      margin-bottom: var(--space-2);
+      color: var(--text-primary);
+    }
+    .feature-body {
+      font-size: 0.875rem;
+      color: var(--text-secondary);
+      line-height: 1.6;
+    }
+
+    /* Steps */
+    .steps {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: var(--space-8);
+      margin-top: var(--space-8);
+    }
+    @media (max-width: 680px) { .steps { grid-template-columns: 1fr; gap: var(--space-5); } }
+
+    .step {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: var(--space-4);
+    }
+    .step-num {
+      font-family: var(--font-mono);
+      font-size: 2rem;
+      font-weight: 700;
+      color: var(--color-primary);
+      opacity: 0.3;
+    }
+    .step-title {
+      font-family: var(--font-heading);
+      font-size: 1.0625rem;
+      font-weight: 600;
+      color: var(--text-primary);
+    }
+    .step-body {
+      font-size: 0.9375rem;
+      color: var(--text-secondary);
+      line-height: 1.6;
+    }
+
+    /* CTA section */
+    .cta-section {
+      background: var(--color-primary);
+      text-align: center;
+      padding: 80px var(--space-8);
+      color: white;
+    }
+    .cta-section h2 {
+      font-family: var(--font-heading);
+      font-size: clamp(1.5rem, 3vw, 2.25rem);
+      font-weight: 700;
+      margin-bottom: var(--space-4);
+      color: white;
+    }
+    .cta-section p {
+      font-size: 1.0625rem;
+      opacity: 0.85;
+      max-width: 500px;
+      margin: 0 auto var(--space-8);
+    }
+    .btn-white {
+      background: white;
+      color: var(--color-primary);
+      border-color: white;
+      font-weight: 600;
+    }
+    .btn-white:hover { background: #f0f0f0; }
+
+    /* Divider */
+    .landing-divider {
+      border: none;
+      border-top: 1px solid var(--border-subtle);
+    }
+
+    footer {
+      text-align: center;
+      padding: var(--space-8);
+      font-size: 0.8125rem;
+      color: var(--text-muted);
+    }
+  </style>
+</head>
+<body>
+  {# ── Nav ───────────────────────────────────────────────────────────────── #}
+  <nav class="landing-nav">
+    <a href="/" class="landing-logo">
+      <svg width="28" height="28" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <path d="M16 3L4 8v8c0 7.2 5.2 13.9 12 15.9C22.8 29.9 28 23.2 28 16V8z" fill="var(--color-primary)"/>
+        <rect x="10" y="13" width="12" height="1.5" rx="0.75" fill="white" opacity="0.9"/>
+        <rect x="10" y="17" width="12" height="1.5" rx="0.75" fill="white" opacity="0.9"/>
+        <rect x="13" y="21" width="6" height="1.5" rx="0.75" fill="white" opacity="0.9"/>
+      </svg>
+      <span class="wordmark">Site<span>Guard</span></span>
+    </a>
+    <div style="display: flex; align-items: center; gap: 16px;">
+      <button onclick="toggleTheme()" class="btn btn-secondary btn-sm" aria-label="Toggle theme">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+      </button>
+      <a href="{% url 'login' %}" class="btn btn-blueprint btn-sm">Sign in →</a>
+    </div>
+  </nav>
+
+  {# ── Hero ──────────────────────────────────────────────────────────────── #}
+  <section class="hero">
+    <div>
+      <p class="hero-eyebrow">For construction contractors</p>
+      <h1 class="hero-title">Where is your <span class="accent">construction budget</span> disappearing?</h1>
+      <p class="hero-body">
+        SiteGuard gives small and mid-size contractors a clear, real-time view of every bag of cement,
+        bar of steel, and litre of paint — from purchase order to store shelf. Spot unexplained variances
+        before they become a crisis.
+      </p>
+      <div class="hero-cta">
+        <a href="{% url 'login' %}" class="btn btn-primary btn-lg">Start for free →</a>
+        <a href="#how-it-works" class="btn btn-secondary btn-lg">See how it works</a>
+      </div>
+    </div>
+
+    {# Demo card: cement example #}
+    <div class="demo-card">
+      <div class="demo-card-header">
+        📦  Material Variance · Greenfield Residential Complex
+      </div>
+      <div class="demo-row">
+        <span class="label">Material</span>
+        <span class="value" style="color: var(--text-primary); font-family: var(--font-heading);">OPC Cement (50 kg bags)</span>
+      </div>
+      <div class="demo-row">
+        <span class="label">Planned quantity</span>
+        <span class="value">500 bags</span>
+      </div>
+      <div class="demo-row">
+        <span class="label">Delivered (accepted)</span>
+        <span class="value">498 bags</span>
+      </div>
+      <div class="demo-row">
+        <span class="label">Issued to site teams</span>
+        <span class="value">480 bags</span>
+      </div>
+      <div class="demo-row">
+        <span class="label">Expected on shelf</span>
+        <span class="value" style="color: var(--color-primary);">18 bags</span>
+      </div>
+      <div class="demo-row">
+        <span class="label">Physical count (today)</span>
+        <span class="value" style="color: var(--color-investigate); font-weight: 700;">0 bags</span>
+      </div>
+      <div class="demo-card-alert">
+        <div class="alert-label">🔴 Investigate</div>
+        <div class="alert-body">
+          <strong>Unexplained variance: 18 bags.</strong>
+          Requires physical verification. Expected 18 bags on shelf, found 0.
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <hr class="landing-divider">
+
+  {# ── Features ──────────────────────────────────────────────────────────── #}
+  <section class="section" id="features">
+    <p class="section-label">What SiteGuard does</p>
+    <h2 class="section-title">Every material, accounted for</h2>
+    <div class="feature-grid">
+      <div class="feature-item">
+        <div class="feature-icon">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 20V10"/><path d="M12 20V4"/><path d="M6 20v-6"/></svg>
+        </div>
+        <div class="feature-title">Material Variance Report</div>
+        <div class="feature-body">Track planned vs purchased vs delivered vs issued vs physical stock. Flag unexplained differences with configurable OK / Watch / Investigate thresholds.</div>
+      </div>
+      <div class="feature-item">
+        <div class="feature-icon">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+        </div>
+        <div class="feature-title">Budget Leakage View</div>
+        <div class="feature-body">Spot price spikes above your average, repeated purchases in a short window, and consumption running faster than plan — all in one view.</div>
+      </div>
+      <div class="feature-item">
+        <div class="feature-icon">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+        </div>
+        <div class="feature-title">Supplier Reliability Score</div>
+        <div class="feature-body">Every supplier gets a transparent 0–100 score based on delivery shortfalls, defect rate, price spikes, and late deliveries. No black boxes.</div>
+      </div>
+      <div class="feature-item">
+        <div class="feature-icon">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="1" y="3" width="15" height="13"/><polygon points="16 8 20 8 23 11 23 16 16 16 16 8"/><circle cx="5.5" cy="18.5" r="2.5"/><circle cx="18.5" cy="18.5" r="2.5"/></svg>
+        </div>
+        <div class="feature-title">Delivery Verification</div>
+        <div class="feature-body">Compare what you ordered vs what arrived, flag shortfalls and price inconsistencies, and keep a full audit trail per purchase order.</div>
+      </div>
+      <div class="feature-item">
+        <div class="feature-icon">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
+        </div>
+        <div class="feature-title">Fast Store Entry</div>
+        <div class="feature-body">Mobile-friendly issue and stock-count forms built for storekeepers to log material in under 15 seconds — no training required.</div>
+      </div>
+      <div class="feature-item">
+        <div class="feature-icon">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+        </div>
+        <div class="feature-title">Excel &amp; PDF Export</div>
+        <div class="feature-body">Export any report to Excel or PDF with one click. Colour-coded flags, branded header, and a disclaimer footer included automatically.</div>
+      </div>
+    </div>
+  </section>
+
+  <hr class="landing-divider">
+
+  {# ── How it works ──────────────────────────────────────────────────────── #}
+  <section class="section" id="how-it-works">
+    <p class="section-label">How it works</p>
+    <h2 class="section-title">Three steps to full visibility</h2>
+    <div class="steps">
+      <div class="step">
+        <div class="step-num">01</div>
+        <div class="step-title">Set up your project</div>
+        <div class="step-body">Create a project, enter your planned material quantities and unit rates. SiteGuard calculates your expected material budget instantly.</div>
+      </div>
+      <div class="step">
+        <div class="step-num">02</div>
+        <div class="step-title">Log purchases, deliveries &amp; issues</div>
+        <div class="step-body">Record every purchase order, delivery receipt, and material issue to site. The storekeeper can log issues in under 15 seconds on mobile.</div>
+      </div>
+      <div class="step">
+        <div class="step-num">03</div>
+        <div class="step-title">Review the variance report</div>
+        <div class="step-body">SiteGuard computes what should be on the shelf vs what your physical count shows. Any gap is flagged for investigation — no assumptions, just facts.</div>
+      </div>
+    </div>
+  </section>
+
+  {# ── CTA ───────────────────────────────────────────────────────────────── #}
+  <section class="cta-section">
+    <h2>Start protecting your project budget today</h2>
+    <p>Free to use. No credit card. Runs on your own machine or any free-tier server.</p>
+    <a href="{% url 'login' %}" class="btn btn-white btn-lg">Open SiteGuard →</a>
+  </section>
+
+  <footer>
+    &copy; 2026 SiteGuard. Built for construction contractors.
+    &nbsp;·&nbsp;
+    <a href="{% url 'login' %}">Sign in</a>
+  </footer>
+
+  {% load static %}
+  <script src="{% static 'js/theme.js' %}"></script>
+</body>
+</html>

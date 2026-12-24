@@ -1,0 +1,33 @@
+{# templates/accounts/settings.html #}
+{% extends "base.html" %}
+{% block title %}Settings · SiteGuard{% endblock %}
+{% block topbar_title %}Settings{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <h1 class="page-title">Settings</h1>
+  <div class="hazard-divider"></div>
+</div>
+<div style="max-width: 480px;">
+  <div class="card">
+    <div class="card-header"><span class="card-title">Profile</span></div>
+    <div class="card-body">
+      <div style="margin-bottom: 20px; font-size: 0.9375rem;">
+        <strong>Username:</strong> {{ request.user.username }}<br>
+        <strong>Role:</strong> {{ request.user.profile.get_role_display }}
+      </div>
+      <form method="post" novalidate>
+        {% csrf_token %}
+        {% for field in form %}
+        <div class="form-group">
+          <label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
+          {{ field }}
+          {% if field.errors %}<div class="form-error">{{ field.errors.0 }}</div>{% endif %}
+        </div>
+        {% endfor %}
+        <button type="submit" class="btn btn-primary">Save</button>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}

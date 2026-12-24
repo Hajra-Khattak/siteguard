@@ -1,0 +1,188 @@
+{# templates/procurement/purchase_form.html #}
+{% extends "base.html" %}
+{% block title %}New Purchase · SiteGuard{% endblock %}
+{% block topbar_title %}New Purchase Order{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <h1 class="page-title">Record Purchase Order</h1>
+  <p class="page-subtitle">Log a full or installment purchase order for a project's planned materials</p>
+  <div class="hazard-divider"></div>
+</div>
+
+<div style="max-width: 680px;">
+  <div class="card">
+    <div class="card-body">
+      <form method="post" novalidate id="purchase-order-form">
+        {% csrf_token %}
+        
+        {% if form.non_field_errors %}
+        <div class="alert alert-investigate mb-4">{{ form.non_field_errors }}</div>
+        {% endif %}
+
+        <div class="form-group">
+          <label class="form-label required" for="{{ form.project.id_for_label }}">Select Project</label>
+          {{ form.project }}
+          <div class="form-hint">Selecting a project filters the material list to only planned materials for this project.</div>
+          {% if form.project.errors %}<div class="form-error">{{ form.project.errors.0 }}</div>{% endif %}
+        </div>
+
+        <div class="form-group">
+          <div style="display: flex; justify-content: space-between; align-items: baseline;">
+            <label class="form-label required" for="{{ form.material.id_for_label }}">Select Material</label>
+            <span id="planned-rate-badge" class="chip chip-neutral" style="display: none; font-size: 0.75rem;"></span>
+          </div>
+          {{ form.material }}
+          <div class="form-hint" id="material-hint">Only materials planned in the selected project's budget are shown.</div>
+          {% if form.material.errors %}<div class="form-error">{{ form.material.errors.0 }}</div>{% endif %}
+        </div>
+
+        <div class="form-group">
+          <div style="display: flex; justify-content: space-between; align-items: baseline;">
+            <label class="form-label required" for="{{ form.supplier.id_for_label }}">Select Supplier</label>
+            <a href="{% url 'supplier-create' %}" style="font-size: 0.8125rem;">+ Add new supplier</a>
+          </div>
+          {{ form.supplier }}
+          {% if form.supplier.errors %}<div class="form-error">{{ form.supplier.errors.0 }}</div>{% endif %}
+        </div>
+
+        <div class="grid-2" style="gap: 16px;">
+          <div class="form-group">
+            <label class="form-label required" for="{{ form.quantity.id_for_label }}">Order Quantity</label>
+            {{ form.quantity }}
+            <div class="form-hint">Can be full order or installment (e.g. 200 bags of 400 total)</div>
+            {% if form.quantity.errors %}<div class="form-error">{{ form.quantity.errors.0 }}</div>{% endif %}
+          </div>
+
+          <div class="form-group">
+            <label class="form-label required" for="{{ form.unit_price.id_for_label }}">Negotiated Unit Price (₨)</label>
+            {{ form.unit_price }}
+            <div class="form-hint">Price agreed per unit with supplier</div>
+            {% if form.unit_price.errors %}<div class="form-error">{{ form.unit_price.errors.0 }}</div>{% endif %}
+          </div>
+        </div>
+
+        <div class="grid-2" style="gap: 16px;">
+          <div class="form-group">
+            <label class="form-label required" for="{{ form.date.id_for_label }}">Order Date</label>
+            {{ form.date }}
+            {% if form.date.errors %}<div class="form-error">{{ form.date.errors.0 }}</div>{% endif %}
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="{{ form.reference.id_for_label }}">PO / Quotation / Invoice #</label>
+            {{ form.reference }}
+            {% if form.reference.errors %}<div class="form-error">{{ form.reference.errors.0 }}</div>{% endif %}
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="{{ form.notes.id_for_label }}">Notes / Installment Terms</label>
+          {{ form.notes }}
+          <div class="form-hint">e.g. "Installment 1 of 2: 200 bags dispatched this week"</div>
+        </div>
+
+        <div style="display: flex; gap: 12px; margin-top: 24px;">
+          <button type="submit" class="btn btn-primary">✓ Save Purchase Order</button>
+          <a href="{% url 'purchase-list' %}" class="btn btn-secondary">Cancel</a>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+{{ project_materials_json|json_script:"project-materials-data" }}
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+  const dataScript = document.getElementById('project-materials-data');
+  if (!dataScript) return;
+  const projectMaterialsMap = JSON.parse(dataScript.textContent);
+
+  const projectSelect = document.getElementById('id_purchase_project');
+  const materialSelect = document.getElementById('id_purchase_material');
+  const rateBadge = document.getElementById('planned-rate-badge');
+  const unitPriceInput = document.getElementById('id_unit_price');
+
+  function updateMaterialsForProject() {
+    const selectedProjectId = projectSelect.value;
+    const currentSelectedMat = materialSelect.value;
+
+    // Clear existing options
+    materialSelect.innerHTML = '';
+
+    if (!selectedProjectId) {
+      const defaultOpt = document.createElement('option');
+      defaultOpt.value = '';
+      defaultOpt.textContent = '-- First Select a Project --';
+      materialSelect.appendChild(defaultOpt);
+      rateBadge.style.display = 'none';
+      return;
+    }
+
+    const materials = projectMaterialsMap[selectedProjectId] || [];
+
+    if (materials.length === 0) {
+      const emptyOpt = document.createElement('option');
+      emptyOpt.value = '';
+      emptyOpt.textContent = 'No planned materials for this project (Add in Project Detail)';
+      materialSelect.appendChild(emptyOpt);
+      rateBadge.style.display = 'none';
+      return;
+    }
+
+    const placeholderOpt = document.createElement('option');
+    placeholderOpt.value = '';
+    placeholderOpt.textContent = '-- Select Planned Material (' + materials.length + ' available) --';
+    materialSelect.appendChild(placeholderOpt);
+
+    let matchFound = false;
+    materials.forEach(function(m) {
+      const opt = document.createElement('option');
+      opt.value = m.id;
+      opt.textContent = m.name + ' (' + m.unit + ') - Planned rate: ₨ ' + m.rate;
+      opt.dataset.unit = m.unit;
+      opt.dataset.rate = m.rate;
+      if (String(m.id) === String(currentSelectedMat)) {
+        opt.selected = true;
+        matchFound = true;
+      }
+      materialSelect.appendChild(opt);
+    });
+
+    if (matchFound) {
+      updateRateBadge();
+    } else {
+      rateBadge.style.display = 'none';
+    }
+  }
+
+  function updateRateBadge() {
+    const selectedOpt = materialSelect.options[materialSelect.selectedIndex];
+    if (selectedOpt && selectedOpt.dataset.rate) {
+      rateBadge.textContent = 'Planned Rate: ₨ ' + selectedOpt.dataset.rate + ' / ' + selectedOpt.dataset.unit;
+      rateBadge.style.display = 'inline-block';
+      // Suggest the planned rate into the unit_price input if it's currently empty
+      if (unitPriceInput && (!unitPriceInput.value || unitPriceInput.value === '0')) {
+        unitPriceInput.value = selectedOpt.dataset.rate;
+      }
+    } else {
+      rateBadge.style.display = 'none';
+    }
+  }
+
+  if (projectSelect) {
+    projectSelect.addEventListener('change', updateMaterialsForProject);
+    materialSelect.addEventListener('change', updateRateBadge);
+    
+    // Run on initial load if project is already selected
+    if (projectSelect.value) {
+      updateMaterialsForProject();
+    }
+  }
+});
+</script>
+{% endblock %}

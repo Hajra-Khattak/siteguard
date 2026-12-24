@@ -1,0 +1,319 @@
+{# templates/procurement/delivery_form.html #}
+{% extends "base.html" %}
+{% block title %}Log Delivery · SiteGuard{% endblock %}
+{% block topbar_title %}Log Delivery{% endblock %}
+
+{% block topbar_actions %}
+  <button class="btn btn-primary" id="open-delivery-modal-top">+ Log a Delivery</button>
+{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <h1 class="page-title">Log Material Delivery</h1>
+  <p class="page-subtitle">Select an open Purchase Order below, then record the gate receipt</p>
+  <div class="hazard-divider"></div>
+</div>
+
+{# ── Open Purchase Orders Table ────────────────────────────────────────────── #}
+<div class="card mb-6">
+  <div class="card-header">
+    <span class="card-title">📦 Open Purchase Orders — Awaiting Delivery</span>
+    <button class="btn btn-primary btn-sm" id="open-delivery-modal-card">+ Log Delivery</button>
+  </div>
+
+  {% if open_purchases %}
+  <div class="table-wrapper" style="border:none; border-radius:0;">
+    <table class="table po-open-table">
+      <thead>
+        <tr>
+          <th>PO #</th>
+          <th>Project</th>
+          <th>Material &amp; Supplier</th>
+          <th class="num">Ordered</th>
+          <th class="num">Delivered</th>
+          <th class="num">Remaining</th>
+          <th>Progress</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for po in open_purchases %}
+        <tr>
+          <td class="font-mono text-muted" style="white-space:nowrap;">#{{ po.pk }}</td>
+          <td style="max-width:140px;">
+            <span class="fw-600" style="font-size:0.875rem;">{{ po.project.name }}</span>
+          </td>
+          <td>
+            <span class="fw-600">{{ po.material.name }}</span>
+            <span class="text-muted" style="display:block; font-size:0.75rem;">{{ po.supplier.name }}</span>
+          </td>
+          <td class="num font-mono">{{ po.quantity|floatformat:1 }} {{ po.material.unit }}</td>
+          <td class="num font-mono text-ok fw-600">{{ po.total_delivered|floatformat:1 }}</td>
+          <td class="num font-mono fw-700 text-watch">{{ po.shortfall|floatformat:1 }}</td>
+          <td style="min-width:100px;">
+            {% with pct=po.delivery_pct %}
+            <div style="background:var(--border-subtle); border-radius:999px; height:6px; overflow:hidden;">
+              <div style="background:var(--color-ok); height:100%; width:{{ pct }}%; transition:width .3s;"></div>
+            </div>
+            <span class="font-mono text-muted" style="font-size:0.7rem;">{{ pct }}%</span>
+            {% endwith %}
+          </td>
+          <td>
+            <button class="btn btn-primary btn-sm log-delivery-btn"
+                    data-po="{{ po.pk }}"
+                    data-project="{{ po.project.name }}"
+                    data-material="{{ po.material.name }}"
+                    data-supplier="{{ po.supplier.name }}"
+                    data-unit="{{ po.material.unit }}"
+                    data-ordered="{{ po.quantity|floatformat:1 }}"
+                    data-delivered="{{ po.total_delivered|floatformat:1 }}"
+                    data-remaining="{{ po.shortfall|floatformat:1 }}">
+              📥 Receive
+            </button>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="card-body">
+    <div class="empty-state" style="padding:32px;">
+      <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M20 7H4a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2z"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/></svg>
+      <h3>No Open Purchase Orders</h3>
+      <p>All existing orders are fully delivered, or no orders have been created yet.</p>
+      <a href="{% url 'purchase-create' %}" class="btn btn-primary mt-4">+ Create Purchase Order</a>
+    </div>
+  </div>
+  {% endif %}
+</div>
+
+{# ── Previous Deliveries Log ───────────────────────────────────────────────── #}
+<div class="card">
+  <div class="card-header">
+    <span class="card-title">📜 Previous Logged Deliveries</span>
+    <span class="text-muted" style="font-size:0.8125rem;">Most recent gate records</span>
+  </div>
+  {% if recent_deliveries %}
+  <div class="table-wrapper" style="border:none; border-radius:0; max-height:460px; overflow-y:auto;">
+    <table class="table">
+      <thead>
+        <tr>
+          <th>Date</th>
+          <th>PO # · Project</th>
+          <th>Material &amp; Supplier</th>
+          <th class="num">Net Accepted</th>
+          <th>Logged By</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for d in recent_deliveries %}
+        <tr>
+          <td class="font-mono text-muted" style="white-space:nowrap;">{{ d.date }}</td>
+          <td>
+            <a href="{% url 'purchase-detail' d.purchase.pk %}" class="fw-600 font-mono">PO #{{ d.purchase.pk }}</a>
+            <span class="text-muted" style="display:block; font-size:0.75rem;">{{ d.purchase.project.name }}</span>
+          </td>
+          <td>
+            <span class="fw-600">{{ d.purchase.material.name }}</span>
+            <span class="text-muted" style="display:block; font-size:0.75rem;">{{ d.purchase.supplier.name }}</span>
+          </td>
+          <td class="num font-mono">
+            <span class="fw-600">{{ d.accepted_quantity|floatformat:1 }}</span> {{ d.purchase.material.unit }}
+            {% if d.defective_quantity > 0 %}
+              <span class="text-investigate" style="display:block; font-size:0.75rem;">({{ d.defective_quantity }} defective)</span>
+            {% endif %}
+          </td>
+          <td class="text-muted" style="font-size:0.8125rem;">
+            {{ d.received_by.get_full_name|default:d.received_by.username }}
+            {% if d.notes %}<span style="display:block; font-style:italic; font-size:0.75rem;">{{ d.notes }}</span>{% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="card-body">
+    <div class="empty-state" style="padding:24px;">
+      <p>No deliveries logged yet. Use a PO row above to record your first gate receipt.</p>
+    </div>
+  </div>
+  {% endif %}
+</div>
+
+{# ══════════════════════════════════════════════════════════════════════════
+   DELIVERY MODAL
+══════════════════════════════════════════════════════════════════════════ #}
+<div class="modal-overlay" id="delivery-modal-overlay" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+  <div class="modal">
+    <div class="modal-header">
+      <h3 class="card-title" id="modal-title" style="margin:0;">📥 Log Delivery Receipt</h3>
+      <button class="btn-icon modal-close" id="modal-close-btn" aria-label="Close">✕</button>
+    </div>
+
+    {# PO Summary banner inside modal #}
+    <div id="modal-po-banner" style="padding:16px 24px; background:var(--color-primary-subtle); border-bottom:1px solid var(--border-subtle); display:none;">
+      <div style="font-size:0.75rem; font-weight:700; text-transform:uppercase; letter-spacing:.06em; color:var(--color-primary); margin-bottom:10px;">
+        PO Summary
+      </div>
+      <div style="display:flex; gap:12px; flex-wrap:wrap;">
+        <div class="modal-stat-box">
+          <div class="modal-stat-label">Ordered</div>
+          <div class="modal-stat-val font-mono" id="modal-ordered">—</div>
+        </div>
+        <div class="modal-stat-box">
+          <div class="modal-stat-label">Delivered</div>
+          <div class="modal-stat-val font-mono text-ok" id="modal-delivered">—</div>
+        </div>
+        <div class="modal-stat-box">
+          <div class="modal-stat-label">Remaining</div>
+          <div class="modal-stat-val font-mono text-watch fw-700" id="modal-remaining">—</div>
+        </div>
+      </div>
+      <div id="modal-po-details" style="margin-top:8px; font-size:0.8125rem; color:var(--text-secondary);"></div>
+    </div>
+
+    <form method="post" novalidate id="delivery-form" action="{% url 'delivery-create' %}">
+      {% csrf_token %}
+      <div class="modal-body">
+
+        {% if form.non_field_errors %}
+        <div class="alert alert-investigate mb-4">
+          {% for error in form.non_field_errors %}{{ error }}{% endfor %}
+        </div>
+        {% endif %}
+
+        <div class="form-group">
+          <label class="form-label required" for="{{ form.purchase.id_for_label }}">Purchase Order</label>
+          {{ form.purchase }}
+          <div class="form-hint">Only open POs with pending balance are listed.</div>
+          {% if form.purchase.errors %}<div class="form-error">{{ form.purchase.errors.0 }}</div>{% endif %}
+        </div>
+
+        <div class="form-group">
+          <label class="form-label required" for="{{ form.quantity_received.id_for_label }}">Quantity Received</label>
+          {{ form.quantity_received }}
+          <div class="form-hint">Quantity on the truck delivery receipt. Cannot exceed remaining PO balance.</div>
+          {% if form.quantity_received.errors %}<div class="form-error">{{ form.quantity_received.errors.0 }}</div>{% endif %}
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="{{ form.defective_quantity.id_for_label }}">Defective / Damaged Qty</label>
+          {{ form.defective_quantity }}
+          <div class="form-hint">Damaged or rejected units — deducted from accepted stock automatically.</div>
+          {% if form.defective_quantity.errors %}<div class="form-error">{{ form.defective_quantity.errors.0 }}</div>{% endif %}
+        </div>
+
+        <div class="form-group">
+          <label class="form-label required" for="{{ form.date.id_for_label }}">Delivery Date</label>
+          {{ form.date }}
+          {% if form.date.errors %}<div class="form-error">{{ form.date.errors.0 }}</div>{% endif %}
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="{{ form.notes.id_for_label }}">Notes / Gate Pass # / Truck #</label>
+          {{ form.notes }}
+        </div>
+      </div>
+
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary modal-close">Cancel</button>
+        <button type="submit" class="btn btn-primary">✓ Save Delivery Receipt</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+{{ po_metadata_json|json_script:"po-metadata-data" }}
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+  /* ── PO metadata ── */
+  const metaEl = document.getElementById('po-metadata-data');
+  const poMeta = metaEl ? JSON.parse(metaEl.textContent) : {};
+
+  /* ── Modal elements ── */
+  const overlay   = document.getElementById('delivery-modal-overlay');
+  const banner    = document.getElementById('modal-po-banner');
+  const poSelect  = document.getElementById('id_purchase_select') || document.querySelector('#delivery-form select[name="purchase"]');
+
+  function openModal(poId) {
+    overlay.classList.add('open');
+    document.body.style.overflow = 'hidden';
+    if (poId && poSelect) {
+      poSelect.value = poId;
+      updateBanner(poId);
+    }
+    // Focus first input
+    setTimeout(() => {
+      const first = overlay.querySelector('input, select, textarea');
+      if (first) first.focus();
+    }, 80);
+  }
+
+  function closeModal() {
+    overlay.classList.remove('open');
+    document.body.style.overflow = '';
+  }
+
+  function updateBanner(val) {
+    if (val && poMeta[val]) {
+      const p = poMeta[val];
+      document.getElementById('modal-ordered').textContent    = p.ordered    + ' ' + p.unit;
+      document.getElementById('modal-delivered').textContent  = p.delivered  + ' ' + p.unit;
+      document.getElementById('modal-remaining').textContent  = p.remaining  + ' ' + p.unit;
+      document.getElementById('modal-po-details').innerHTML   =
+        '<strong>Project:</strong> ' + p.project +
+        ' &nbsp;·&nbsp; <strong>Supplier:</strong> ' + p.supplier +
+        ' &nbsp;·&nbsp; <strong>Material:</strong> ' + p.material;
+      banner.style.display = 'block';
+    } else {
+      banner.style.display = 'none';
+    }
+  }
+
+  /* ── Open via row buttons ── */
+  document.querySelectorAll('.log-delivery-btn').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      openModal(btn.dataset.po);
+    });
+  });
+
+  /* ── Open via top-bar / card-header buttons ── */
+  ['open-delivery-modal-top', 'open-delivery-modal-card'].forEach(function (id) {
+    var el = document.getElementById(id);
+    if (el) el.addEventListener('click', function () { openModal(null); });
+  });
+
+  /* ── Close buttons ── */
+  document.querySelectorAll('.modal-close').forEach(function (btn) {
+    btn.addEventListener('click', closeModal);
+  });
+
+  /* ── Click outside to close ── */
+  overlay.addEventListener('click', function (e) {
+    if (e.target === overlay) closeModal();
+  });
+
+  /* ── Escape key ── */
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape' && overlay.classList.contains('open')) closeModal();
+  });
+
+  /* ── Live banner update when PO dropdown changes ── */
+  if (poSelect) {
+    poSelect.addEventListener('change', function () {
+      updateBanner(this.value);
+    });
+  }
+
+  /* ── If form had validation errors, re-open modal ── */
+  {% if form.errors %}
+  openModal(null);
+  {% endif %}
+});
+</script>
+{% endblock %}

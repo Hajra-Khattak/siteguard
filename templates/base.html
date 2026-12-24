@@ -1,0 +1,184 @@
+{# templates/base.html — Root template: sidebar, topbar, content shell #}
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{% block title %}SiteGuard{% endblock %}</title>
+  <meta name="description" content="SiteGuard – Where is my construction budget disappearing?">
+
+  {# Favicon (inline SVG data URI) #}
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><path fill='%231F4E79' d='M16 2L4 7v9c0 7 5.3 13.5 12 15.5C22.7 29.5 28 23 28 16V7z'/><rect fill='%23F7F5F0' x='10' y='12' width='12' height='2'/><rect fill='%23F7F5F0' x='10' y='16' width='12' height='2'/><rect fill='%23F7F5F0' x='13' y='20' width='6' height='2'/></svg>">
+
+  {# Apply theme before paint to prevent flash #}
+  <script>
+    (function(){
+      var t = localStorage.getItem('sg-theme') ||
+        (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+      document.documentElement.setAttribute('data-theme', t);
+    })();
+  </script>
+
+  {% load static %}
+  <link rel="stylesheet" href="{% static 'css/variables.css' %}">
+  <link rel="stylesheet" href="{% static 'css/base.css' %}">
+  <link rel="stylesheet" href="{% static 'css/components.css' %}">
+  <link rel="stylesheet" href="{% static 'css/charts.css' %}">
+  {% block extra_css %}{% endblock %}
+</head>
+<body>
+  <div class="app-shell">
+    {# ── Sidebar ─────────────────────────────────────────────────────────── #}
+    <aside class="sidebar" id="sidebar" role="navigation" aria-label="Main navigation">
+      <a href="{% url 'dashboard' %}" class="sidebar-logo">
+        {# Shield + building logo SVG #}
+        <svg width="32" height="32" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+          <path d="M16 3L4 8v8c0 7.2 5.2 13.9 12 15.9C22.8 29.9 28 23.2 28 16V8z" fill="var(--color-primary)" opacity="0.9"/>
+          <rect x="10" y="13" width="12" height="1.5" rx="0.75" fill="var(--bg-base)" opacity="0.9"/>
+          <rect x="10" y="17" width="12" height="1.5" rx="0.75" fill="var(--bg-base)" opacity="0.9"/>
+          <rect x="13" y="21" width="6" height="1.5" rx="0.75" fill="var(--bg-base)" opacity="0.9"/>
+          <rect x="13.5" y="8" width="2" height="6" rx="1" fill="var(--bg-base)" opacity="0.6"/>
+          <rect x="17.5" y="8" width="2" height="5" rx="1" fill="var(--bg-base)" opacity="0.6"/>
+        </svg>
+        <span class="logo-wordmark">Site<span>Guard</span></span>
+      </a>
+
+      <nav class="sidebar-nav">
+        <div class="nav-section-label">Overview</div>
+        <a href="{% url 'dashboard' %}" class="nav-link {% if request.resolver_match.url_name == 'dashboard' %}active{% endif %}">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+          Dashboard
+        </a>
+        <a href="{% url 'project-list' %}" class="nav-link {% if 'project' in request.resolver_match.url_name %}active{% endif %}">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+          Projects
+        </a>
+
+        <div class="nav-section-label">Procurement</div>
+        <a href="{% url 'purchase-list' %}" class="nav-link {% if request.resolver_match.url_name == 'purchase-list' or request.resolver_match.url_name == 'purchase-detail' %}active{% endif %}">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+          All Orders (POs)
+        </a>
+        <a href="{% url 'purchase-create' %}" class="nav-link {% if request.resolver_match.url_name == 'purchase-create' %}active{% endif %}">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/></svg>
+          New Purchase
+        </a>
+        <a href="{% url 'delivery-create' %}" class="nav-link {% if request.resolver_match.url_name == 'delivery-create' %}active{% endif %}">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="1" y="3" width="15" height="13"/><polygon points="16 8 20 8 23 11 23 16 16 16 16 8"/><circle cx="5.5" cy="18.5" r="2.5"/><circle cx="18.5" cy="18.5" r="2.5"/></svg>
+          Log Delivery
+        </a>
+        <a href="{% url 'supplier-list' %}" class="nav-link {% if 'supplier' in request.resolver_match.url_name and request.resolver_match.url_name != 'supplier-performance' %}active{% endif %}">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+          Suppliers
+        </a>
+
+        <div class="nav-section-label">Store Entry</div>
+        <a href="{% url 'issue-create' %}" class="nav-link {% if request.resolver_match.url_name == 'issue-create' or request.resolver_match.url_name == 'issue-list' %}active{% endif %}">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
+          Issue Material
+        </a>
+        <a href="{% url 'stockcount-create' %}" class="nav-link {% if request.resolver_match.url_name == 'stockcount-create' %}active{% endif %}">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+          Stock Count
+        </a>
+
+        <div class="nav-section-label">Reports</div>
+        <a href="{% url 'leakage-hub' %}" class="nav-link {% if 'leakage' in request.resolver_match.url_name %}active{% endif %}">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+          Budget Leakage
+        </a>
+        <a href="{% url 'supplier-performance' %}" class="nav-link {% if request.resolver_match.url_name == 'supplier-performance' %}active{% endif %}">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+          Supplier Analytics
+        </a>
+        <a href="{% url 'delivery-verification' %}" class="nav-link {% if request.resolver_match.url_name == 'delivery-verification' %}active{% endif %}">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+          Delivery Checks
+        </a>
+      </nav>
+
+      {# ── Sidebar footer — user profile ── #}
+      <div class="sidebar-footer">
+        {% if request.user.is_authenticated %}
+        <div class="sidebar-user">
+          <div class="sidebar-user-avatar">
+            {{ request.user.get_full_name|default:request.user.username|slice:":1"|upper }}
+          </div>
+          <div class="sidebar-user-info">
+            <div class="sidebar-user-name">{{ request.user.get_full_name|default:request.user.username }}</div>
+            <div class="sidebar-user-role">{{ request.user.profile.get_role_display }}</div>
+          </div>
+          <form method="post" action="{% url 'logout' %}" style="display:contents;">
+            {% csrf_token %}
+            <button type="submit" class="sidebar-signout" title="Sign out" aria-label="Sign out">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/>
+                <polyline points="16 17 21 12 16 7"/>
+                <line x1="21" y1="12" x2="9" y2="12"/>
+              </svg>
+            </button>
+          </form>
+        </div>
+        {% endif %}
+      </div>
+    </aside>
+
+    {# ── Main area ─────────────────────────────────────────────────────── #}
+    <div style="flex: 1; display: flex; flex-direction: column;">
+      {# Topbar #}
+      <header class="topbar">
+        <div style="display: flex; align-items: center; gap: 12px;">
+          <button class="sidebar-toggle" id="sidebar-toggle" aria-label="Toggle sidebar" onclick="document.getElementById('sidebar').classList.toggle('open')">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+          </button>
+          <span class="topbar-title">{% block topbar_title %}{% endblock %}</span>
+        </div>
+        <div class="topbar-actions">
+          {% block topbar_actions %}{% endblock %}
+          <button class="theme-toggle btn-icon" id="theme-toggle-btn"
+                  onclick="toggleTheme()" aria-label="Toggle dark mode"
+                  title="Toggle light/dark mode">
+            {# Sun icon (shown in dark mode) #}
+            <svg class="icon-sun hidden" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/>
+            </svg>
+            {# Moon icon (shown in light mode) #}
+            <svg class="icon-moon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
+            </svg>
+          </button>
+        </div>
+      </header>
+
+      {# Flash messages #}
+      {% if messages %}
+      <div class="messages-container" role="alert" aria-live="polite">
+        {% for message in messages %}
+        <div class="message {{ message.tags }}">{{ message }}</div>
+        {% endfor %}
+      </div>
+      {% endif %}
+
+      {# Content #}
+      <main class="content-area" id="main-content">
+        {% block content %}{% endblock %}
+      </main>
+    </div>
+  </div>
+
+  {# HTMX via CDN #}
+  <script src="https://unpkg.com/htmx.org@2.0.4" integrity="sha384-HGfztofotfshcF7+8n44JQL2oJmowVChPTg48S+jvZoztPfvwD79OC/LTtG6dMp+" crossorigin="anonymous"></script>
+  {# Chart.js via CDN #}
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+
+  {% load static %}
+  <script src="{% static 'js/theme.js' %}"></script>
+  <script src="{% static 'js/counters.js' %}"></script>
+  <script src="{% static 'js/charts.js' %}"></script>
+  {% block extra_js %}{% endblock %}
+
+  <style>
+    .hidden { display: none !important; }
+  </style>
+</body>
+</html>

@@ -1,0 +1,101 @@
+{# templates/inventory/issue_form.html — mobile-friendly fast entry #}
+{% extends "base.html" %}
+{% block title %}Log Material Issue · SiteGuard{% endblock %}
+{% block topbar_title %}Log Issue{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <h1 class="page-title">Log Material Issue</h1>
+  <p class="page-subtitle">Record materials issued from site store to a team or area</p>
+  <div class="hazard-divider"></div>
+</div>
+
+<div class="grid-2" style="max-width: 900px;">
+  <div class="card">
+    <div class="card-header"><span class="card-title">Issue Form</span></div>
+    <div class="card-body fast-entry-form">
+      <form method="post" novalidate>
+        {% csrf_token %}
+
+        {% if form.non_field_errors %}
+        <div class="alert alert-investigate mb-4">{{ form.non_field_errors }}</div>
+        {% endif %}
+
+        <div class="form-group">
+          <label class="form-label required" for="{{ form.project.id_for_label }}">Project</label>
+          {{ form.project }}
+          {% if form.project.errors %}<div class="form-error">{{ form.project.errors.0 }}</div>{% endif %}
+        </div>
+
+        <div class="form-group">
+          <label class="form-label required" for="{{ form.material.id_for_label }}">Material</label>
+          {{ form.material }}
+          {% if form.material.errors %}<div class="form-error">{{ form.material.errors.0 }}</div>{% endif %}
+        </div>
+
+        <div class="form-group">
+          <label class="form-label required" for="{{ form.quantity.id_for_label }}">Quantity</label>
+          {{ form.quantity }}
+          <div class="form-hint">Enter exact quantity being issued</div>
+          {% if form.quantity.errors %}<div class="form-error">{{ form.quantity.errors.0 }}</div>{% endif %}
+        </div>
+
+        <div class="form-group">
+          <label class="form-label required" for="{{ form.issued_to.id_for_label }}">Issued To</label>
+          {{ form.issued_to }}
+          {% if form.issued_to.errors %}<div class="form-error">{{ form.issued_to.errors.0 }}</div>{% endif %}
+        </div>
+
+        <div class="form-group">
+          <label class="form-label required" for="{{ form.area.id_for_label }}">Area / Zone</label>
+          {{ form.area }}
+          {% if form.area.errors %}<div class="form-error">{{ form.area.errors.0 }}</div>{% endif %}
+        </div>
+
+        <div class="form-group">
+          <label class="form-label required" for="{{ form.date.id_for_label }}">Date</label>
+          {{ form.date }}
+          {% if form.date.errors %}<div class="form-error">{{ form.date.errors.0 }}</div>{% endif %}
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="{{ form.notes.id_for_label }}">Notes</label>
+          {{ form.notes }}
+        </div>
+
+        <button type="submit" class="btn btn-primary">✓ Record Issue</button>
+      </form>
+    </div>
+  </div>
+
+  {# Recent issues panel #}
+  <div class="card">
+    <div class="card-header"><span class="card-title">Recent Issues</span></div>
+    {% if recent %}
+    <div class="table-wrapper" style="border: none; border-radius: 0;">
+      <table class="table">
+        <thead>
+          <tr><th>Material</th><th>Project</th><th class="num">Qty</th><th>Date</th></tr>
+        </thead>
+        <tbody>
+          {% for issue in recent %}
+          <tr>
+            <td class="fw-600">{{ issue.material.name }}</td>
+            <td class="text-secondary">{{ issue.project.name }}</td>
+            <td class="num font-mono">{{ issue.quantity|floatformat:1 }} {{ issue.material.unit }}</td>
+            <td class="font-mono text-muted">{{ issue.date }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <div class="card-body">
+      <div class="empty-state" style="padding: 24px;">
+        <p>No issues logged yet.</p>
+      </div>
+    </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

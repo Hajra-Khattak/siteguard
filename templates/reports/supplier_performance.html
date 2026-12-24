@@ -1,0 +1,349 @@
+{# templates/reports/supplier_performance.html #}
+{% extends "base.html" %}
+{% block title %}Supplier Analytics · SiteGuard{% endblock %}
+{% block topbar_title %}Supplier Analytics{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <h1 class="page-title">Supplier Reliability</h1>
+  <p class="page-subtitle">Transparent scoring across all active suppliers — every deduction is explained</p>
+  <div class="hazard-divider"></div>
+</div>
+
+{# ── Scoring formula card ─────────────────────────────────────────────── #}
+<div class="card mb-8">
+  <div class="card-header">
+    <span class="card-title">📐 How the Score is Calculated</span>
+    <span class="chip chip-neutral">Transparent formula</span>
+  </div>
+  <div class="card-body">
+    <div class="score-formula-grid">
+      <div class="score-formula-item">
+        <div class="score-formula-weight" style="color: var(--color-investigate);">−40 pts</div>
+        <div class="score-formula-label">Shortfall Rate</div>
+        <div class="score-formula-desc">Delivered less than what was ordered</div>
+      </div>
+      <div class="score-formula-item">
+        <div class="score-formula-weight" style="color: var(--color-watch);">−30 pts</div>
+        <div class="score-formula-label">Defect Rate</div>
+        <div class="score-formula-desc">Defective or rejected materials received</div>
+      </div>
+      <div class="score-formula-item">
+        <div class="score-formula-weight" style="color: var(--color-primary);">−20 pts</div>
+        <div class="score-formula-label">Price Spike Rate</div>
+        <div class="score-formula-desc">Prices more than 20% above average</div>
+      </div>
+      <div class="score-formula-item">
+        <div class="score-formula-weight" style="color: var(--text-muted);">−10 pts</div>
+        <div class="score-formula-label">Late Delivery Rate</div>
+        <div class="score-formula-desc">Delivered after the purchase date</div>
+      </div>
+    </div>
+    <div style="margin-top: 16px; padding: 10px 14px; background: var(--bg-code); border-radius: var(--radius-sm); font-family: var(--font-mono); font-size: 0.8125rem; color: var(--text-secondary);">
+      Score = 100 − (shortfall_rate × 40) − (defect_rate × 30) − (spike_rate × 20) − (late_rate × 10) &nbsp;&nbsp;
+      <span style="font-family: var(--font-body); opacity: 0.6;">clamped 0–100</span>
+    </div>
+  </div>
+</div>
+
+{% if scores %}
+
+{# ── Supplier cards ─────────────────────────────────────────────────── #}
+<div class="supplier-cards-grid">
+  {% for detail in scores %}
+  <div class="supplier-score-card">
+
+    {# Card header: name + score ring #}
+    <div class="ssc-header">
+      <div>
+        <div class="ssc-name">{{ detail.supplier_name }}</div>
+        <div class="ssc-purchases">{{ detail.total_purchases }} purchase{{ detail.total_purchases|pluralize }}</div>
+      </div>
+      <div class="ssc-score-wrap">
+        {% if detail.score >= 85 %}
+          <div class="score-ring score-high">{{ detail.score }}</div>
+          <div class="ssc-score-label text-ok">Reliable</div>
+        {% elif detail.score >= 60 %}
+          <div class="score-ring score-medium">{{ detail.score }}</div>
+          <div class="ssc-score-label text-watch">Monitor</div>
+        {% else %}
+          <div class="score-ring score-low">{{ detail.score }}</div>
+          <div class="ssc-score-label text-investigate">Review</div>
+        {% endif %}
+      </div>
+    </div>
+
+    {# Score bar #}
+    <div class="ssc-bar-row">
+      <div class="ssc-bar-track">
+        <div class="ssc-bar-fill {% if detail.score >= 85 %}ssc-bar-ok{% elif detail.score >= 60 %}ssc-bar-watch{% else %}ssc-bar-low{% endif %}"
+             style="width: {{ detail.score }}%;"></div>
+      </div>
+    </div>
+
+    {# 4 metric rows #}
+    <div class="ssc-metrics">
+      <div class="ssc-metric {% if detail.delivery_shortfall_rate > 0.1 %}ssc-metric-bad{% elif detail.delivery_shortfall_rate > 0 %}ssc-metric-warn{% endif %}">
+        <span class="ssc-metric-label">Delivery Shortfall</span>
+        <span class="ssc-metric-val font-mono">{{ detail.delivery_shortfall_rate|floatformat:1 }}%</span>
+      </div>
+      <div class="ssc-metric {% if detail.defect_rate > 0.05 %}ssc-metric-bad{% elif detail.defect_rate > 0 %}ssc-metric-warn{% endif %}">
+        <span class="ssc-metric-label">Defect Rate</span>
+        <span class="ssc-metric-val font-mono">{{ detail.defect_rate|floatformat:1 }}%</span>
+      </div>
+      <div class="ssc-metric {% if detail.price_spike_rate > 0 %}ssc-metric-warn{% endif %}">
+        <span class="ssc-metric-label">Price Spikes</span>
+        <span class="ssc-metric-val font-mono">{{ detail.price_spike_rate|floatformat:1 }}%</span>
+      </div>
+      <div class="ssc-metric {% if detail.late_delivery_rate > 0.1 %}ssc-metric-warn{% endif %}">
+        <span class="ssc-metric-label">Late Deliveries</span>
+        <span class="ssc-metric-val font-mono">{{ detail.late_delivery_rate|floatformat:1 }}%</span>
+      </div>
+    </div>
+
+    <div class="ssc-footer">
+      <a href="{% url 'supplier-detail' detail.supplier_id %}" class="btn btn-secondary btn-sm">View Supplier →</a>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+
+{# ── Comparison table (desktop only, no horizontal scroll) ───────────── #}
+<div class="card mt-8 supplier-compare-table-card">
+  <div class="card-header">
+    <span class="card-title">Comparison Table</span>
+    <span class="text-muted" style="font-size:0.8125rem;">Sorted by score</span>
+  </div>
+  <div class="table-wrapper" style="border:none; border-radius:0;">
+    <table class="table" style="min-width:0;">
+      <thead>
+        <tr>
+          <th>Supplier</th>
+          <th class="num">Score</th>
+          <th class="num">Shortfall</th>
+          <th class="num">Defect</th>
+          <th class="num">Spike</th>
+          <th class="num">Late</th>
+          <th class="num">POs</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for detail in scores %}
+        <tr>
+          <td class="fw-600">{{ detail.supplier_name }}</td>
+          <td class="num">
+            {% if detail.score >= 85 %}
+              <span style="color: var(--color-ok); font-family: var(--font-mono); font-weight: 700;">{{ detail.score }}</span>
+            {% elif detail.score >= 60 %}
+              <span style="color: var(--color-watch); font-family: var(--font-mono); font-weight: 700;">{{ detail.score }}</span>
+            {% else %}
+              <span style="color: var(--color-investigate); font-family: var(--font-mono); font-weight: 700;">{{ detail.score }}</span>
+            {% endif %}
+          </td>
+          <td class="num font-mono {% if detail.delivery_shortfall_rate > 0.1 %}text-investigate{% elif detail.delivery_shortfall_rate > 0 %}text-watch{% endif %}">
+            {{ detail.delivery_shortfall_rate|floatformat:1 }}%</td>
+          <td class="num font-mono {% if detail.defect_rate > 0.05 %}text-investigate{% elif detail.defect_rate > 0 %}text-watch{% endif %}">
+            {{ detail.defect_rate|floatformat:1 }}%</td>
+          <td class="num font-mono {% if detail.price_spike_rate > 0 %}text-watch{% endif %}">
+            {{ detail.price_spike_rate|floatformat:1 }}%</td>
+          <td class="num font-mono {% if detail.late_delivery_rate > 0.1 %}text-watch{% endif %}">
+            {{ detail.late_delivery_rate|floatformat:1 }}%</td>
+          <td class="num font-mono">{{ detail.total_purchases }}</td>
+          <td><a href="{% url 'supplier-detail' detail.supplier_id %}" class="btn btn-secondary btn-sm">View</a></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+{% else %}
+<div class="card">
+  <div class="card-body">
+    <div class="empty-state">
+      <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/></svg>
+      <h3>No suppliers yet</h3>
+      <p>Add suppliers and log purchases to see reliability scores.</p>
+      <a href="{% url 'supplier-create' %}" class="btn btn-primary mt-4">Add Supplier</a>
+    </div>
+  </div>
+</div>
+{% endif %}
+
+{% endblock %}
+
+{% block extra_css %}
+<style>
+/* ── Scoring formula grid ── */
+.score-formula-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 12px;
+}
+@media (max-width: 900px) {
+  .score-formula-grid { grid-template-columns: repeat(2, 1fr); }
+}
+@media (max-width: 480px) {
+  .score-formula-grid { grid-template-columns: 1fr 1fr; }
+}
+
+.score-formula-item {
+  padding: 14px 16px;
+  background: var(--bg-hover);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+}
+.score-formula-weight {
+  font-family: var(--font-mono);
+  font-size: 1.125rem;
+  font-weight: 700;
+  margin-bottom: 4px;
+}
+.score-formula-label {
+  font-family: var(--font-heading);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--text-primary);
+  margin-bottom: 2px;
+}
+.score-formula-desc {
+  font-size: 0.75rem;
+  color: var(--text-muted);
+}
+
+/* ── Supplier score cards grid ── */
+.supplier-cards-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 20px;
+  margin-bottom: 0;
+}
+
+.supplier-score-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-card);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  transition: box-shadow var(--transition-fast), border-color var(--transition-fast);
+}
+.supplier-score-card:hover {
+  box-shadow: var(--shadow-dropdown);
+  border-color: var(--border-normal);
+}
+
+.ssc-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  padding: 20px 20px 12px;
+  gap: 12px;
+}
+.ssc-name {
+  font-family: var(--font-heading);
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--text-primary);
+  line-height: 1.3;
+}
+.ssc-purchases {
+  font-size: 0.75rem;
+  color: var(--text-muted);
+  margin-top: 2px;
+}
+.ssc-score-wrap {
+  text-align: center;
+  flex-shrink: 0;
+}
+.ssc-score-label {
+  font-size: 0.6875rem;
+  font-weight: 700;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+  margin-top: 4px;
+}
+
+/* Score ring — compact in cards */
+.score-ring {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  border: 3px solid;
+  font-family: var(--font-mono);
+  font-size: 1.0625rem;
+  font-weight: 700;
+}
+.score-high   { border-color: var(--color-ok);          color: var(--color-ok); }
+.score-medium { border-color: var(--color-watch);       color: var(--color-watch); }
+.score-low    { border-color: var(--color-investigate); color: var(--color-investigate); }
+
+/* Score progress bar */
+.ssc-bar-row {
+  padding: 0 20px 14px;
+}
+.ssc-bar-track {
+  height: 5px;
+  background: var(--border-subtle);
+  border-radius: 999px;
+  overflow: hidden;
+}
+.ssc-bar-fill {
+  height: 100%;
+  border-radius: 999px;
+  transition: width 0.5s ease;
+}
+.ssc-bar-ok   { background: var(--color-ok); }
+.ssc-bar-watch { background: var(--color-watch); }
+.ssc-bar-low  { background: var(--color-investigate); }
+
+/* Metric rows */
+.ssc-metrics {
+  flex: 1;
+  border-top: 1px solid var(--border-subtle);
+  padding: 4px 0;
+}
+.ssc-metric {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 7px 20px;
+  font-size: 0.8125rem;
+  border-bottom: 1px solid var(--border-subtle);
+}
+.ssc-metric:last-child { border-bottom: none; }
+.ssc-metric-label { color: var(--text-secondary); }
+.ssc-metric-val { font-weight: 600; color: var(--text-primary); }
+.ssc-metric-bad  .ssc-metric-val { color: var(--color-investigate); }
+.ssc-metric-warn .ssc-metric-val { color: var(--color-watch); }
+.ssc-metric-bad  .ssc-metric-label,
+.ssc-metric-warn .ssc-metric-label { font-weight: 500; }
+
+.ssc-footer {
+  padding: 14px 20px;
+  border-top: 1px solid var(--border-subtle);
+  background: var(--bg-hover);
+}
+
+/* ── Comparison table: visible only on wide screens ── */
+.supplier-compare-table-card {
+  display: block;
+}
+.supplier-compare-table-card .table {
+  min-width: 0;
+  width: 100%;
+}
+.supplier-compare-table-card .table th,
+.supplier-compare-table-card .table td {
+  white-space: normal;
+}
+@media (max-width: 700px) {
+  .supplier-compare-table-card { display: none; }
+}
+</style>
+{% endblock %}

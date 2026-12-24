@@ -1,0 +1,80 @@
+{# templates/reports/leakage_hub.html #}
+{% extends "base.html" %}
+{% block title %}Budget Leakage Hub · SiteGuard{% endblock %}
+{% block topbar_title %}Budget Leakage Analytics{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <h1 class="page-title">Budget Leakage Detection</h1>
+  <p class="page-subtitle">Automated monitoring for unusual purchase spikes, rapid re-orders, and abnormal material burn rates across projects</p>
+  <div class="hazard-divider"></div>
+</div>
+
+<div class="grid-3 mb-8">
+  <div class="stat-card">
+    <div class="stat-label">Price Spike Alerts</div>
+    <div class="stat-value text-watch font-mono">
+      {% widthratio reports|length 1 0 as total_spikes %}
+      {% for r in reports %}{{ r.spike_count }}{% if not forloop.last %} + {% endif %}{% endfor %}
+    </div>
+    <div class="stat-delta">Orders &gt;20% above project avg</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-label">Rapid Re-orders</div>
+    <div class="stat-value text-watch font-mono">
+      {% for r in reports %}{{ r.repeat_count }}{% if not forloop.last %} + {% endif %}{% endfor %}
+    </div>
+    <div class="stat-delta">Same item &amp; supplier &lt;7 days</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-label">Fast Burn Rates</div>
+    <div class="stat-value text-investigate font-mono">
+      {% for r in reports %}{{ r.fast_count }}{% if not forloop.last %} + {% endif %}{% endfor %}
+    </div>
+    <div class="stat-delta">Issued faster than scheduled plan</div>
+  </div>
+</div>
+
+<div class="card mb-8">
+  <div class="card-header">
+    <span class="card-title">Projects Leakage Status</span>
+  </div>
+  <div class="table-wrapper" style="border: none; border-radius: 0;">
+    <table class="table">
+      <thead>
+        <tr>
+          <th>Project</th>
+          <th class="num">Price Spikes</th>
+          <th class="num">Repeat Purchases (&lt;7d)</th>
+          <th class="num">Fast Consumption</th>
+          <th class="num">Total Flags</th>
+          <th>Action</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for r in reports %}
+        <tr class="{% if r.total_flags > 0 %}row-watch{% endif %}">
+          <td>
+            <a href="{% url 'leakage-report' r.project.pk %}" class="fw-600">{{ r.project.name }}</a>
+            <span class="text-muted" style="display: block; font-size: 0.8125rem;">{{ r.project.location }}</span>
+          </td>
+          <td class="num font-mono {% if r.spike_count > 0 %}text-watch fw-600{% endif %}">{{ r.spike_count }}</td>
+          <td class="num font-mono {% if r.repeat_count > 0 %}text-watch fw-600{% endif %}">{{ r.repeat_count }}</td>
+          <td class="num font-mono {% if r.fast_count > 0 %}text-investigate fw-600{% endif %}">{{ r.fast_count }}</td>
+          <td class="num font-mono fw-700">
+            {% if r.total_flags > 0 %}
+              <span class="chip chip-watch">{{ r.total_flags }} Flag{{ r.total_flags|pluralize }}</span>
+            {% else %}
+              <span class="chip chip-ok">Clean</span>
+            {% endif %}
+          </td>
+          <td>
+            <a href="{% url 'leakage-report' r.project.pk %}" class="btn btn-secondary btn-sm">Inspect Project →</a>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

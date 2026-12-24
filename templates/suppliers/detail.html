@@ -1,0 +1,75 @@
+{# templates/suppliers/detail.html #}
+{% extends "base.html" %}
+{% block title %}{{ supplier.name }} · SiteGuard{% endblock %}
+{% block topbar_title %}{{ supplier.name }}{% endblock %}
+
+{% block content %}
+<div class="breadcrumbs">
+  <a href="{% url 'supplier-list' %}">Suppliers</a>
+  <span class="sep">›</span>
+  <span>{{ supplier.name }}</span>
+</div>
+
+<div class="page-header">
+  <h1 class="page-title">{{ supplier.name }}</h1>
+  <p class="page-subtitle">Supplier reliability report</p>
+  <div class="hazard-divider"></div>
+</div>
+
+<div class="grid-2 mb-8">
+  {# Score card #}
+  <div class="card">
+    <div class="card-header"><span class="card-title">Reliability Score</span></div>
+    <div class="card-body" style="display: flex; align-items: center; gap: 24px;">
+      <div class="score-ring {% if score_detail.score >= 85 %}score-high{% elif score_detail.score >= 60 %}score-medium{% else %}score-low{% endif %}"
+           style="width: 90px; height: 90px; font-size: 1.5rem;">
+        {{ score_detail.score }}
+      </div>
+      <div>
+        <div style="font-size: 0.875rem; color: var(--text-secondary); margin-bottom: 8px;">Based on {{ score_detail.total_purchases }} purchases · {{ score_detail.total_deliveries }} deliveries</div>
+        <div class="grid-2" style="gap: 12px; font-size: 0.875rem;">
+          <div>Shortfall rate: <span class="font-mono">{{ score_detail.delivery_shortfall_rate|floatformat:1 }}%</span></div>
+          <div>Defect rate: <span class="font-mono">{{ score_detail.defect_rate|floatformat:1 }}%</span></div>
+          <div>Price spike rate: <span class="font-mono">{{ score_detail.price_spike_rate|floatformat:1 }}%</span></div>
+          <div>Late delivery rate: <span class="font-mono">{{ score_detail.late_delivery_rate|floatformat:1 }}%</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  {# Contact info #}
+  <div class="card">
+    <div class="card-header">
+      <span class="card-title">Contact Information</span>
+      <a href="{% url 'supplier-update' supplier.pk %}" class="btn btn-secondary btn-sm">Edit</a>
+    </div>
+    <div class="card-body" style="font-size: 0.9375rem; line-height: 2;">
+      <div><strong>Contact:</strong> {{ supplier.contact_name|default:"—" }}</div>
+      <div><strong>Phone:</strong> {{ supplier.phone|default:"—" }}</div>
+      <div><strong>Email:</strong> {{ supplier.email|default:"—" }}</div>
+      <div><strong>Address:</strong> {{ supplier.address|default:"—" }}</div>
+    </div>
+  </div>
+</div>
+
+{# Avg prices per material #}
+{% if score_detail.avg_prices %}
+<div class="card">
+  <div class="card-header"><span class="card-title">Average Prices by Material</span></div>
+  <div class="table-wrapper" style="border: none; border-radius: 0;">
+    <table class="table">
+      <thead><tr><th>Material</th><th class="num">Avg Unit Price</th><th class="num">Purchase Count</th></tr></thead>
+      <tbody>
+        {% for ap in score_detail.avg_prices %}
+        <tr>
+          <td class="fw-600">{{ ap.material_name }}</td>
+          <td class="num font-mono">₨ {{ ap.avg_unit_price }}</td>
+          <td class="num font-mono">{{ ap.purchase_count }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endif %}
+{% endblock %}

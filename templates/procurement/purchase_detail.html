@@ -1,0 +1,77 @@
+{# templates/procurement/purchase_detail.html #}
+{% extends "base.html" %}
+{% block title %}PO #{{ purchase.pk }} · SiteGuard{% endblock %}
+{% block topbar_title %}Purchase Order #{{ purchase.pk }}{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <h1 class="page-title">Purchase Order #{{ purchase.pk }}</h1>
+  <p class="page-subtitle">{{ purchase.material.name }} from {{ purchase.supplier.name }}</p>
+  <div class="hazard-divider"></div>
+</div>
+
+<div class="grid-2 mb-8">
+  <div class="card">
+    <div class="card-header"><span class="card-title">Purchase Details</span></div>
+    <div class="card-body" style="font-size: 0.9375rem; line-height: 2.2;">
+      <div><strong>Project:</strong> {{ purchase.project.name }}</div>
+      <div><strong>Supplier:</strong> {{ purchase.supplier.name }}</div>
+      <div><strong>Material:</strong> {{ purchase.material.name }}</div>
+      <div><strong>Quantity:</strong> <span class="font-mono">{{ purchase.quantity }} {{ purchase.material.unit }}</span></div>
+      <div><strong>Unit Price:</strong> <span class="font-mono">₨ {{ purchase.unit_price }}</span></div>
+      <div><strong>Total Cost:</strong> <span class="font-mono fw-600">₨ {{ purchase.total_cost|floatformat:0 }}</span></div>
+      <div><strong>Date:</strong> {{ purchase.date }}</div>
+      <div><strong>Reference:</strong> {{ purchase.reference|default:"—" }}</div>
+    </div>
+  </div>
+  <div class="card">
+    <div class="card-header"><span class="card-title">Delivery Status</span></div>
+    <div class="card-body">
+      <div class="stat-label">Total Delivered (net)</div>
+      <div class="stat-value mono mb-4">{{ purchase.total_delivered|floatformat:1 }} / {{ purchase.quantity|floatformat:1 }}</div>
+      {% if purchase.shortfall > 0 %}
+      <div class="alert alert-watch">
+        Shortfall of <strong class="font-mono">{{ purchase.shortfall|floatformat:1 }} {{ purchase.material.unit }}</strong>
+      </div>
+      {% else %}
+      <div class="alert alert-ok">Fully delivered ✓</div>
+      {% endif %}
+    </div>
+  </div>
+</div>
+
+<div class="card mb-6">
+  <div class="card-header">
+    <span class="card-title">Deliveries</span>
+    <a href="{% url 'delivery-create' %}?purchase={{ purchase.pk }}" class="btn btn-primary btn-sm">+ Log Delivery</a>
+  </div>
+  {% if deliveries %}
+  <div class="table-wrapper" style="border: none; border-radius: 0;">
+    <table class="table">
+      <thead>
+        <tr><th>Date</th><th class="num">Received</th><th class="num">Defective</th><th class="num">Accepted</th><th>Received By</th><th>Notes</th></tr>
+      </thead>
+      <tbody>
+        {% for d in deliveries %}
+        <tr>
+          <td class="font-mono">{{ d.date }}</td>
+          <td class="num font-mono">{{ d.quantity_received|floatformat:1 }}</td>
+          <td class="num font-mono text-investigate">{{ d.defective_quantity|floatformat:1 }}</td>
+          <td class="num font-mono fw-600">{{ d.accepted_quantity|floatformat:1 }}</td>
+          <td>{{ d.received_by.get_full_name|default:d.received_by.username }}</td>
+          <td class="text-muted">{{ d.notes|default:"—" }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="card-body">
+    <div class="empty-state" style="padding: 24px;">
+      <p>No deliveries recorded yet.</p>
+      <a href="{% url 'delivery-create' %}" class="btn btn-primary btn-sm mt-4">Log First Delivery</a>
+    </div>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,127 @@
+{# templates/reports/leakage.html #}
+{% extends "base.html" %}
+{% block title %}Budget Leakage · {{ project.name }} · SiteGuard{% endblock %}
+{% block topbar_title %}Budget Leakage{% endblock %}
+
+{% block content %}
+<div class="breadcrumbs">
+  <a href="{% url 'dashboard' %}">Dashboard</a>
+  <span class="sep">›</span>
+  <a href="{% url 'project-detail' project.pk %}">{{ project.name }}</a>
+  <span class="sep">›</span>
+  <span>Budget Leakage</span>
+</div>
+
+<div class="page-header">
+  <h1 class="page-title">Budget Leakage View</h1>
+  <p class="page-subtitle">Unusual purchase patterns for {{ project.name }}</p>
+  <div class="hazard-divider"></div>
+</div>
+
+{# Price spikes #}
+<div class="card mb-8">
+  <div class="card-header">
+    <span class="card-title">💸 Price Spikes</span>
+    <span class="text-muted" style="font-size: 0.8125rem;">Purchases &gt;20% above material average</span>
+  </div>
+  {% if price_spikes %}
+  <div class="table-wrapper" style="border: none; border-radius: 0;">
+    <table class="table">
+      <thead>
+        <tr>
+          <th>Material</th><th>Supplier</th><th>Date</th>
+          <th class="num">Unit Price</th><th class="num">Avg Price</th>
+          <th class="num">% Above Avg</th><th>Reference</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for spike in price_spikes %}
+        <tr>
+          <td class="fw-600">{{ spike.material }}</td>
+          <td>{{ spike.supplier }}</td>
+          <td class="font-mono text-muted">{{ spike.date }}</td>
+          <td class="num font-mono">{{ spike.unit_price }}</td>
+          <td class="num font-mono text-muted">{{ spike.avg_price }}</td>
+          <td class="num font-mono text-watch fw-600">+{{ spike.pct_above_avg }}%</td>
+          <td class="text-muted">{{ spike.reference|default:"—" }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="card-body">
+    <div class="empty-state" style="padding: 24px;"><p>No price spikes detected.</p></div>
+  </div>
+  {% endif %}
+</div>
+
+{# Repeat purchases #}
+<div class="card mb-8">
+  <div class="card-header">
+    <span class="card-title">🔁 Repeated Purchases</span>
+    <span class="text-muted" style="font-size: 0.8125rem;">Same material from same supplier within 7 days</span>
+  </div>
+  {% if repeat_purchases %}
+  <div class="table-wrapper" style="border: none; border-radius: 0;">
+    <table class="table">
+      <thead>
+        <tr><th>Material</th><th>Supplier</th><th>Purchase 1</th><th>Purchase 2</th><th class="num">Days Apart</th></tr>
+      </thead>
+      <tbody>
+        {% for rp in repeat_purchases %}
+        <tr>
+          <td class="fw-600">{{ rp.material }}</td>
+          <td>{{ rp.supplier }}</td>
+          <td class="font-mono text-muted">PO #{{ rp.purchase_1_id }} · {{ rp.purchase_1_date }}</td>
+          <td class="font-mono text-muted">PO #{{ rp.purchase_2_id }} · {{ rp.purchase_2_date }}</td>
+          <td class="num font-mono text-watch">{{ rp.days_apart }}d</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="card-body">
+    <div class="empty-state" style="padding: 24px;"><p>No repeated purchase patterns detected.</p></div>
+  </div>
+  {% endif %}
+</div>
+
+{# Fast consumption #}
+<div class="card">
+  <div class="card-header">
+    <span class="card-title">⚡ Faster-than-Plan Consumption</span>
+    <span class="text-muted" style="font-size: 0.8125rem;">Issued &gt;10% above linear plan rate</span>
+  </div>
+  {% if fast_consumption %}
+  <div class="table-wrapper" style="border: none; border-radius: 0;">
+    <table class="table">
+      <thead>
+        <tr>
+          <th>Material</th><th class="num">Planned</th>
+          <th class="num">Issued</th><th class="num">Expected by Now</th>
+          <th class="num">% Over Expected</th><th class="num">Days Elapsed</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for fc in fast_consumption %}
+        <tr>
+          <td class="fw-600">{{ fc.material }} <span class="text-muted">({{ fc.unit }})</span></td>
+          <td class="num font-mono">{{ fc.planned|floatformat:1 }}</td>
+          <td class="num font-mono">{{ fc.issued|floatformat:1 }}</td>
+          <td class="num font-mono text-muted">{{ fc.expected_by_now|floatformat:1 }}</td>
+          <td class="num font-mono text-watch fw-600">+{{ fc.pct_over_expected }}%</td>
+          <td class="num font-mono text-muted">{{ fc.days_elapsed }}d</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="card-body">
+    <div class="empty-state" style="padding: 24px;"><p>No fast-consumption patterns detected.</p></div>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

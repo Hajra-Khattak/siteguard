@@ -1,0 +1,257 @@
+{# templates/reports/variance.html #}
+{% extends "base.html" %}
+{% block title %}Variance Report · {{ project.name }} · SiteGuard{% endblock %}
+{% block topbar_title %}Material Variance Report{% endblock %}
+
+{% block topbar_actions %}
+  <a href="{% url 'export-excel' 'variance' project.pk %}" class="btn btn-secondary btn-sm">⬇ Excel</a>
+  <a href="{% url 'export-pdf' 'variance' project.pk %}" class="btn btn-secondary btn-sm">⬇ PDF</a>
+{% endblock %}
+
+{% block content %}
+<div class="breadcrumbs">
+  <a href="{% url 'dashboard' %}">Dashboard</a>
+  <span class="sep">›</span>
+  <a href="{% url 'project-detail' project.pk %}">{{ project.name }}</a>
+  <span class="sep">›</span>
+  <span>Variance Report</span>
+</div>
+
+<div class="page-header">
+  <h1 class="page-title">Material Variance Report</h1>
+  <p class="page-subtitle">{{ project.name }} · {{ project.location }}</p>
+  <div class="hazard-divider"></div>
+</div>
+
+{# ── Flag summary ────────────────────────────────────────────────────────── #}
+<div class="grid-3 mb-8">
+  <div class="stat-card" style="border-left: 3px solid var(--color-investigate);">
+    <div class="stat-label">🔴 Investigate</div>
+    <div class="stat-value text-investigate" data-count="{{ investigate_count }}">{{ investigate_count }}</div>
+    <div class="stat-delta">Materials with &gt;10% variance</div>
+  </div>
+  <div class="stat-card" style="border-left: 3px solid var(--color-watch);">
+    <div class="stat-label">🟡 Watch</div>
+    <div class="stat-value text-watch" data-count="{{ watch_count }}">{{ watch_count }}</div>
+    <div class="stat-delta">Materials with 3–10% variance</div>
+  </div>
+  <div class="stat-card" style="border-left: 3px solid var(--color-ok);">
+    <div class="stat-label">🟢 OK</div>
+    <div class="stat-value text-ok" data-count="{{ ok_count }}">{{ ok_count }}</div>
+    <div class="stat-delta">Materials within threshold</div>
+  </div>
+</div>
+
+{# ── Disclaimer ──────────────────────────────────────────────────────────── #}
+{% if investigate_count > 0 or watch_count > 0 %}
+<div class="alert alert-watch mb-6">
+  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="flex-shrink:0;margin-top:1px"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+  <span>
+    <strong>Unexplained variance: requires physical verification.</strong>
+    Variance figures indicate discrepancies between expected and counted stock.
+    Physical investigation and reconciliation must occur before any conclusions are drawn.
+  </span>
+</div>
+{% endif %}
+
+{# ── Variance table ──────────────────────────────────────────────────────── #}
+<div class="card mb-8">
+  <div class="card-header">
+    <span class="card-title">Material Breakdown</span>
+    <span class="text-muted" style="font-size: 0.8125rem;">
+      Thresholds: OK ≤3% · Watch ≤10% · Investigate >10%
+    </span>
+  </div>
+  {% if rows %}
+  <div class="table-wrapper" style="border: none; border-radius: 0;">
+    <table class="table">
+      <thead>
+        <tr>
+          <th>Material</th>
+          <th class="num">Planned</th>
+          <th class="num">Purchased</th>
+          <th class="num">Delivered</th>
+          <th class="num">Issued</th>
+          <th class="num">Exp. Stock</th>
+          <th class="num">Physical</th>
+          <th class="num">Variance</th>
+          <th class="num">Var %</th>
+          <th>Flag</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for row in rows %}
+        <tr class="{% if row.flag == 'Investigate' %}row-investigate{% elif row.flag == 'Watch' %}row-watch{% endif %}">
+          <td>
+            <span class="fw-600">{{ row.material_name }}</span>
+            <span class="text-muted" style="font-size: 0.8125rem; display: block;">{{ row.unit }}</span>
+          </td>
+          <td class="num font-mono">{{ row.planned|floatformat:1 }}</td>
+          <td class="num font-mono">{{ row.purchased|floatformat:1 }}</td>
+          <td class="num font-mono">{{ row.delivered|floatformat:1 }}</td>
+          <td class="num font-mono" style="font-weight: 600;" title="Total issued across all site areas">{{ row.issued|floatformat:1 }}</td>
+          <td class="num font-mono">{{ row.expected_stock|floatformat:1 }}</td>
+          <td class="num font-mono">
+            {% if row.physical_stock is not None %}{{ row.physical_stock|floatformat:1 }}{% else %}<span class="text-muted">Not counted</span>{% endif %}
+          </td>
+          <td class="num font-mono {% if row.variance and row.variance > 0 %}text-investigate{% elif row.variance and row.variance < 0 %}text-ok{% endif %}">
+            {% if row.variance is not None %}{{ row.variance|floatformat:1 }}{% else %}—{% endif %}
+          </td>
+          <td class="num font-mono">
+            {% if row.variance_pct is not None %}{{ row.variance_pct|floatformat:1 }}%{% else %}—{% endif %}
+          </td>
+          <td>
+            {% if row.flag == 'Investigate' %}
+              <span class="chip chip-investigate" title="Unexplained variance: requires physical verification">🔴 Investigate</span>
+            {% elif row.flag == 'Watch' %}
+              <span class="chip chip-watch">🟡 Watch</span>
+            {% else %}
+              <span class="chip chip-ok">🟢 OK</span>
+            {% endif %}
+          </td>
+        </tr>
+        {% if row.supplier_breakdown|length > 1 %}
+        <!-- Separate rows for each supplier when ordered in installments / multiple vendors -->
+        {% for s in row.supplier_breakdown %}
+        <tr style="background: rgba(31, 78, 121, 0.03); font-size: 0.8125rem;">
+          <td style="padding-left: 28px; color: var(--text-secondary);">
+            ↳ <span class="fw-600">{{ s.supplier_name }}</span> ({{ s.order_count }} PO{{ s.order_count|pluralize }})
+          </td>
+          <td class="num text-muted">—</td>
+          <td class="num font-mono">{{ s.purchased|floatformat:1 }}</td>
+          <td class="num font-mono">{{ s.delivered|floatformat:1 }}</td>
+          <td class="num text-muted">—</td>
+          <td class="num text-muted">—</td>
+          <td class="num text-muted">—</td>
+          <td class="num text-muted">—</td>
+          <td class="num text-muted">—</td>
+          <td><span class="chip chip-neutral" style="font-size: 0.7rem;">Supplier Split</span></td>
+        </tr>
+        {% endfor %}
+        {% endif %}
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="card-body">
+    <div class="empty-state">
+      <h3>No materials found</h3>
+      <p>Add materials to this project to see the variance report.</p>
+    </div>
+  </div>
+  {% endif %}
+</div>
+
+{# ── Purchase Order History (Installment & Vendor Tracker) ────────────────── #}
+<div class="card mb-8">
+  <div class="card-header">
+    <div style="display: flex; align-items: center; gap: 12px;">
+      <span class="card-title">📦 Purchase Orders &amp; Installments History</span>
+      <span class="text-muted" style="font-size: 0.8125rem;">Verify previous orders and installment status</span>
+    </div>
+    <a href="{% url 'purchase-create' %}?project={{ project.pk }}" class="btn btn-primary btn-sm">+ Order More (New Installment)</a>
+  </div>
+  {% if recent_purchases %}
+  <div class="table-wrapper" style="border: none; border-radius: 0;">
+    <table class="table">
+      <thead>
+        <tr>
+          <th>PO #</th>
+          <th>Date</th>
+          <th>Material</th>
+          <th>Supplier</th>
+          <th class="num">Ordered</th>
+          <th class="num">Unit Price</th>
+          <th class="num">Total Cost</th>
+          <th class="num">Delivered</th>
+          <th class="num">Shortfall</th>
+          <th>Ref / Notes</th>
+          <th>Action</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for po in recent_purchases %}
+        <tr>
+          <td class="font-mono text-muted">#{{ po.pk }}</td>
+          <td class="font-mono text-muted">{{ po.date }}</td>
+          <td><span class="fw-600">{{ po.material.name }}</span></td>
+          <td>{{ po.supplier.name }}</td>
+          <td class="num font-mono">{{ po.quantity|floatformat:1 }} {{ po.material.unit }}</td>
+          <td class="num font-mono">₨ {{ po.unit_price }}</td>
+          <td class="num font-mono">₨ {{ po.total_cost|floatformat:0 }}</td>
+          <td class="num font-mono fw-600">{{ po.total_delivered|floatformat:1 }}</td>
+          <td class="num font-mono {% if po.shortfall > 0 %}text-investigate{% else %}text-ok{% endif %}">
+            {% if po.shortfall > 0 %}-{{ po.shortfall|floatformat:1 }}{% else %}✓ Full{% endif %}
+          </td>
+          <td class="text-muted" style="font-size: 0.8125rem;">{{ po.reference|default:po.notes|default:"—" }}</td>
+          <td>
+            <a href="{% url 'purchase-detail' po.pk %}" class="btn btn-secondary btn-sm">View / Receive</a>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="card-body">
+    <div class="empty-state" style="padding: 24px;">
+      <p>No purchase orders logged for this project yet.</p>
+    </div>
+  </div>
+  {% endif %}
+</div>
+
+{# ── Chart ───────────────────────────────────────────────────────────────── #}
+{% if rows %}
+<div class="chart-card mb-8">
+  <div class="chart-title">Variance % by Material</div>
+  <div class="chart-container h-300">
+    <canvas id="varianceChart"></canvas>
+  </div>
+</div>
+{% endif %}
+
+{# ── Formula explanation ─────────────────────────────────────────────────── #}
+<div class="card">
+  <div class="card-header"><span class="card-title">How this report is calculated</span></div>
+  <div class="card-body">
+    <div class="grid-2" style="gap: 24px;">
+      <div>
+        <table class="table" style="font-size: 0.875rem;">
+          <tr><th style="width: 160px;">Column</th><th>Formula</th></tr>
+          <tr><td>Delivered</td><td class="font-mono">SUM(quantity_received − defective_quantity)</td></tr>
+          <tr><td>Expected Stock</td><td class="font-mono">Delivered − Issued</td></tr>
+          <tr><td>Variance</td><td class="font-mono">Expected Stock − Physical Stock</td></tr>
+          <tr><td>Variance %</td><td class="font-mono">Variance / Planned × 100</td></tr>
+        </table>
+      </div>
+      <div>
+        <p class="text-secondary" style="font-size: 0.9375rem; margin-bottom: 12px;">
+          <strong>Important:</strong> Any variance shown here is an unexplained discrepancy between
+          the expected shelf quantity (based on delivery and issue records) and the physical count.
+        </p>
+        <p class="text-muted" style="font-size: 0.875rem;">
+          Variances can result from recording errors, measurement differences, spillage, damage,
+          or other site conditions. Physical verification is required before any action is taken.
+        </p>
+      </div>
+    </div>
+  </div>
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+{% if rows %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+  SG.initCharts();
+  const labels = [{% for r in rows %}"{{ r.material_name }}"{% if not forloop.last %},{% endif %}{% endfor %}];
+  const values = [{% for r in rows %}{% if r.variance_pct %}{{ r.variance_pct|floatformat:2 }}{% else %}0{% endif %}{% if not forloop.last %},{% endif %}{% endfor %}];
+  const flags  = [{% for r in rows %}"{{ r.flag }}"{% if not forloop.last %},{% endif %}{% endfor %}];
+  SG.varianceBar('varianceChart', labels, values, flags);
+});
+</script>
+{% endif %}
+{% endblock %}

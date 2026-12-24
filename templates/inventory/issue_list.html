@@ -1,0 +1,63 @@
+{# templates/inventory/issue_list.html #}
+{% extends "base.html" %}
+{% block title %}Material Issues · SiteGuard{% endblock %}
+{% block topbar_title %}Material Issues{% endblock %}
+{% block topbar_actions %}
+  <a href="{% url 'issue-create' %}" class="btn btn-primary btn-sm">+ Log Issue</a>
+{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <h1 class="page-title">Material Issues Log</h1>
+  <p class="page-subtitle">History of materials issued to site areas and contractors</p>
+  <div class="hazard-divider"></div>
+</div>
+
+<div class="card">
+  <div class="card-header">
+    <span class="card-title">All Issues</span>
+    <span class="text-muted" style="font-size: 0.8125rem;">Total recorded: {{ issues|length }}</span>
+  </div>
+  {% if issues %}
+  <div class="table-wrapper" style="border: none; border-radius: 0;">
+    <table class="table">
+      <thead>
+        <tr>
+          <th>Date</th>
+          <th>Project</th>
+          <th>Material</th>
+          <th class="num">Quantity</th>
+          <th>Issued To</th>
+          <th>Area / Zone</th>
+          <th>Issued By</th>
+          <th>Notes</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for issue in issues %}
+        <tr>
+          <td class="font-mono text-muted">{{ issue.date }}</td>
+          <td><a href="{% url 'project-detail' issue.project.pk %}">{{ issue.project.name }}</a></td>
+          <td class="fw-600">{{ issue.material.name }}</td>
+          <td class="num font-mono">{{ issue.quantity|floatformat:1 }} {{ issue.material.unit }}</td>
+          <td>{{ issue.issued_to }}</td>
+          <td>{{ issue.area }}</td>
+          <td class="text-muted">{{ issue.issued_by.get_full_name|default:issue.issued_by.username }}</td>
+          <td class="text-muted">{{ issue.notes|default:"—" }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="card-body">
+    <div class="empty-state">
+      <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M12 5v14M5 12h14"/></svg>
+      <h3>No issues recorded yet</h3>
+      <p>Log material issues as they are dispensed from the site store.</p>
+      <a href="{% url 'issue-create' %}" class="btn btn-primary mt-4">Log First Issue</a>
+    </div>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

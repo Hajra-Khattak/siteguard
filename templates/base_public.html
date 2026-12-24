@@ -1,0 +1,36 @@
+{# templates/base_public.html — minimal shell for login/register (no sidebar) #}
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{% block title %}SiteGuard{% endblock %}</title>
+  <script>
+    (function(){
+      var t = localStorage.getItem('sg-theme') ||
+        (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+      document.documentElement.setAttribute('data-theme', t);
+    })();
+  </script>
+  {% load static %}
+  <link rel="stylesheet" href="{% static 'css/variables.css' %}">
+  <link rel="stylesheet" href="{% static 'css/base.css' %}">
+  <link rel="stylesheet" href="{% static 'css/components.css' %}">
+
+  <style>
+    body { display: block; }  /* override app-shell flex */
+    .topbar, .sidebar { display: none; }
+    .content-area { margin: 0; max-width: none; }
+  </style>
+</head>
+<body>
+  <div style="position: fixed; top: 16px; right: 16px; z-index: 100;">
+    <button onclick="toggleTheme()" class="btn btn-secondary btn-sm btn-icon" aria-label="Toggle dark mode">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+    </button>
+  </div>
+  {% block body %}{% endblock %}
+  {% load static %}
+  <script src="{% static 'js/theme.js' %}"></script>
+</body>
+</html>

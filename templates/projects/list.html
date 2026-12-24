@@ -1,0 +1,51 @@
+{# templates/projects/list.html #}
+{% extends "base.html" %}
+{% block title %}Projects · SiteGuard{% endblock %}
+{% block topbar_title %}Projects{% endblock %}
+{% block topbar_actions %}<a href="{% url 'project-create' %}" class="btn btn-primary btn-sm">+ New Project</a>{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <h1 class="page-title">Projects</h1>
+  <div class="hazard-divider"></div>
+</div>
+
+<div class="card">
+  {% if projects %}
+  <div class="table-wrapper" style="border: none; border-radius: 0;">
+    <table class="table">
+      <thead>
+        <tr>
+          <th>Name</th><th>Location</th><th>Start Date</th>
+          <th class="num">Budget</th><th>Status</th><th>Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for p in projects %}
+        <tr>
+          <td><a href="{% url 'project-detail' p.pk %}" class="fw-600">{{ p.name }}</a></td>
+          <td class="text-secondary">{{ p.location }}</td>
+          <td class="font-mono text-muted">{{ p.start_date }}</td>
+          <td class="num font-mono">₨ {{ p.budget|floatformat:0 }}</td>
+          <td>{% if p.is_active %}<span class="chip chip-ok">Active</span>{% else %}<span class="chip chip-neutral">Inactive</span>{% endif %}</td>
+          <td style="display: flex; gap: 6px; flex-wrap: wrap;">
+            <a href="{% url 'project-detail' p.pk %}" class="btn btn-secondary btn-sm">Detail</a>
+            <a href="{% url 'variance-report' p.pk %}" class="btn btn-secondary btn-sm">Variance</a>
+            <a href="{% url 'project-update' p.pk %}" class="btn btn-secondary btn-sm">Edit</a>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="card-body">
+    <div class="empty-state">
+      <h3>No projects</h3>
+      <p>Create your first construction project.</p>
+      <a href="{% url 'project-create' %}" class="btn btn-primary mt-4">Create Project</a>
+    </div>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

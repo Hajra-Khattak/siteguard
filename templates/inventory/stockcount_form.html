@@ -1,0 +1,227 @@
+{# templates/inventory/stockcount_form.html #}
+{% extends "base.html" %}
+{% block title %}Stock Count · SiteGuard{% endblock %}
+{% block topbar_title %}Stock Count &amp; Reconciliation{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <h1 class="page-title">Physical Stock Count</h1>
+  <p class="page-subtitle">Walk into the store and count physical shelf stock. Reconcile against Expected Stock (Delivered &minus; Issued) to detect unexplained variance.</p>
+  <div class="hazard-divider"></div>
+</div>
+
+{# Explanation Card #}
+<div class="alert alert-watch mb-6" style="background: var(--color-primary-subtle); border-color: var(--color-primary); color: var(--text-primary);">
+  <div style="display: flex; gap: 14px;">
+    <div style="font-size: 1.5rem;">💡</div>
+    <div>
+      <div style="font-weight: 700; color: var(--color-primary); margin-bottom: 4px;">What is a Stock Count and why are we measuring it?</div>
+      <div style="font-size: 0.875rem; color: var(--text-secondary); line-height: 1.6;">
+        In construction accounting, <strong>Expected Stock = (Total Delivered to Site &minus; Total Issued to Crews)</strong>.<br>
+        A <strong>Stock Count</strong> is the actual physical inventory sitting on the store shelves today.
+        If the shelf has less than Expected, the difference is an <strong>Unexplained Variance</strong> that requires physical verification before cement or steel disappears without notice!
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="grid-2" style="max-width: 1050px; gap: 28px;">
+  {# ── Form Card ──────────────────────────────────────────────────────────── #}
+  <div class="card">
+    <div class="card-header"><span class="card-title">Physical Count Form</span></div>
+    <div class="card-body fast-entry-form">
+      <form method="post" novalidate id="stockcount-form">
+        {% csrf_token %}
+
+        {% if form.non_field_errors %}
+        <div class="alert alert-investigate mb-4">{{ form.non_field_errors }}</div>
+        {% endif %}
+
+        <div class="form-group">
+          <label class="form-label required" for="{{ form.project.id_for_label }}">Select Project</label>
+          {{ form.project }}
+          {% if form.project.errors %}<div class="form-error">{{ form.project.errors.0 }}</div>{% endif %}
+        </div>
+
+        <div class="form-group">
+          <label class="form-label required" for="{{ form.material.id_for_label }}">Select Material</label>
+          {{ form.material }}
+          {% if form.material.errors %}<div class="form-error">{{ form.material.errors.0 }}</div>{% endif %}
+        </div>
+
+        {# Expected Stock Live Box #}
+        <div id="expected-stock-box" class="card mb-5" style="display: none; background: var(--bg-hover); border-color: var(--border-normal);">
+          <div class="card-body" style="padding: 14px;">
+            <div style="font-size: 0.75rem; font-weight: 700; color: var(--text-muted); text-transform: uppercase; margin-bottom: 6px;">
+              System Ledger Balance (Before Count)
+            </div>
+            <div style="display: flex; justify-content: space-between; align-items: baseline; font-size: 0.875rem; margin-bottom: 4px;">
+              <span class="text-secondary">Delivered to site:</span>
+              <span id="exp-delivered" class="font-mono fw-600">0</span>
+            </div>
+            <div style="display: flex; justify-content: space-between; align-items: baseline; font-size: 0.875rem; margin-bottom: 6px;">
+              <span class="text-secondary">Issued to workers:</span>
+              <span id="exp-issued" class="font-mono fw-600">0</span>
+            </div>
+            <div style="display: flex; justify-content: space-between; align-items: baseline; font-size: 1rem; border-top: 1px dashed var(--border-subtle); padding-top: 6px;">
+              <span style="font-weight: 700; color: var(--color-primary);">Expected on shelf:</span>
+              <span id="exp-expected" class="font-mono fw-700" style="color: var(--color-primary); font-size: 1.125rem;">0</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label required" for="{{ form.physical_quantity.id_for_label }}">Physical Quantity Counted (Shelf Inventory)</label>
+          {{ form.physical_quantity }}
+          <div class="form-hint">Physical count found on shelves right now. Enter 0 if completely out of stock.</div>
+          {% if form.physical_quantity.errors %}<div class="form-error">{{ form.physical_quantity.errors.0 }}</div>{% endif %}
+        </div>
+
+        {# Live Discrepancy Preview #}
+        <div id="discrepancy-preview-box" class="mb-4" style="display: none;">
+          <div id="preview-alert" class="alert" style="padding: 10px 14px; font-size: 0.875rem;">
+            <span id="preview-text"></span>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label required" for="{{ form.date.id_for_label }}">Count Date</label>
+          {{ form.date }}
+          {% if form.date.errors %}<div class="form-error">{{ form.date.errors.0 }}</div>{% endif %}
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="{{ form.notes.id_for_label }}">Notes / Inspection Observations</label>
+          {{ form.notes }}
+          <div class="form-hint">e.g. "Full site physical sweep", "Bag stack in rear corner counted", "Spillage observed"</div>
+        </div>
+
+        <button type="submit" class="btn btn-primary w-full" style="justify-content: center; padding: 12px; font-size: 1rem;">✓ Save Physical Stock Count</button>
+      </form>
+    </div>
+  </div>
+
+  {# ── Recent Counts Card ─────────────────────────────────────────────────── #}
+  <div class="card">
+    <div class="card-header"><span class="card-title">📜 Recent Physical Counts</span></div>
+    {% if recent %}
+    <div class="table-wrapper" style="border: none; border-radius: 0;">
+      <table class="table">
+        <thead>
+          <tr>
+            <th>Date</th>
+            <th>Project &amp; Material</th>
+            <th class="num">Physical Qty</th>
+            <th>Counted By</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for sc in recent %}
+          <tr>
+            <td class="font-mono text-muted">{{ sc.date }}</td>
+            <td>
+              <span class="fw-600">{{ sc.material.name }}</span>
+              <span class="text-muted" style="display: block; font-size: 0.75rem;">{{ sc.project.name }}</span>
+            </td>
+            <td class="num font-mono fw-700">{{ sc.physical_quantity|floatformat:1 }} {{ sc.material.unit }}</td>
+            <td class="text-muted" style="font-size: 0.8125rem;">
+              {{ sc.counted_by.get_full_name|default:sc.counted_by.username }}
+              {% if sc.notes %}<span style="display: block; font-style: italic;">{{ sc.notes }}</span>{% endif %}
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <div class="card-body">
+      <div class="empty-state" style="padding: 24px;">
+        <p>No counts yet. Physical counts are required to reconcile expected stock against real stock.</p>
+      </div>
+    </div>
+    {% endif %}
+  </div>
+</div>
+
+{{ expected_map_json|json_script:"expected-map-data" }}
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+  const mapScript = document.getElementById('expected-map-data');
+  if (!mapScript) return;
+  const expMap = JSON.parse(mapScript.textContent);
+
+  const projSelect = document.getElementById('id_project');
+  const matSelect = document.getElementById('id_material');
+  const physInput = document.getElementById('id_physical_quantity');
+  
+  const box = document.getElementById('expected-stock-box');
+  const delEl = document.getElementById('exp-delivered');
+  const issEl = document.getElementById('exp-issued');
+  const expEl = document.getElementById('exp-expected');
+
+  const discBox = document.getElementById('discrepancy-preview-box');
+  const prevAlert = document.getElementById('preview-alert');
+  const prevText = document.getElementById('preview-text');
+
+  let currentExpected = null;
+  let currentUnit = '';
+
+  function refreshExpected() {
+    const pId = projSelect.value;
+    const mId = matSelect.value;
+    const key = pId + '_' + mId;
+
+    if (pId && mId && expMap[key]) {
+      const data = expMap[key];
+      currentExpected = data.expected;
+      currentUnit = data.unit;
+      delEl.textContent = data.delivered + ' ' + data.unit;
+      issEl.textContent = data.issued + ' ' + data.unit;
+      expEl.textContent = data.expected + ' ' + data.unit;
+      box.style.display = 'block';
+    } else {
+      currentExpected = null;
+      box.style.display = 'none';
+      discBox.style.display = 'none';
+    }
+    checkDiscrepancy();
+  }
+
+  function checkDiscrepancy() {
+    if (currentExpected === null || physInput.value === '') {
+      discBox.style.display = 'none';
+      return;
+    }
+    const entered = parseFloat(physInput.value);
+    if (isNaN(entered)) {
+      discBox.style.display = 'none';
+      return;
+    }
+
+    const diff = currentExpected - entered; // positive means missing
+    discBox.style.display = 'block';
+
+    if (diff === 0) {
+      prevAlert.className = 'alert alert-ok';
+      prevText.innerHTML = '🟢 <strong>Exact Match!</strong> Physical stock matches expected shelf inventory (' + entered + ' ' + currentUnit + ').';
+    } else if (diff > 0) {
+      prevAlert.className = 'alert alert-investigate';
+      prevText.innerHTML = '🔴 <strong>Potential Shortfall:</strong> ' + diff.toFixed(1) + ' ' + currentUnit + ' missing (Expected ' + currentExpected + ', counted ' + entered + '). Requires physical verification.';
+    } else {
+      prevAlert.className = 'alert alert-watch';
+      prevText.innerHTML = '🟡 <strong>Surplus:</strong> ' + Math.abs(diff).toFixed(1) + ' ' + currentUnit + ' more than expected ledger balance.';
+    }
+  }
+
+  if (projSelect) projSelect.addEventListener('change', refreshExpected);
+  if (matSelect) matSelect.addEventListener('change', refreshExpected);
+  if (physInput) physInput.addEventListener('input', checkDiscrepancy);
+
+  refreshExpected();
+});
+</script>
+{% endblock %}
